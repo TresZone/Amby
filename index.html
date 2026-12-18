@@ -52,7 +52,7 @@
   input[type=color]::-webkit-color-swatch { border: 0; border-radius: 12px; }
   .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; flex: 1; }
   .swatch { min-height: 41px; border-radius: 10px; padding: 0; }
-  .preview { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: var(--muted); margin-top: 10px; word-break: break-all; }
+  .preview { white-space: pre-wrap; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: var(--muted); margin-top: 10px; word-break: break-all; }
   input[type=range] { width: 100%; height: 40px; accent-color: var(--accent); }
   .val { float: right; color: var(--text); text-transform: none; }
   .favs { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin-top: 10px; }
@@ -100,7 +100,7 @@
 
 <!-- Ein / Aus -->
 <section>
-  <h2>Licht <span class="tag">UNGETESTET</span></h2>
+  <h2>Licht</h2>
   <div class="row">
     <button id="btnOn">An</button>
     <button id="btnOff">Aus</button>
@@ -110,13 +110,18 @@
 <!-- Zonen -->
 <section>
   <h2>Zonen</h2>
-  <div class="row" id="zones">
-    <button data-zone="alle">Alle</button>
-    <button data-zone="mitte">Mitte</button>
-    <button data-zone="tueren">Türen</button>
-    <button data-zone="hinten">Hinten</button>
+  <div id="zones">
+    <div class="row">
+      <button data-zone="alle">Alle</button>
+      <button data-zone="leiste">Leiste</button>
+    </div>
+    <div class="row mt">
+      <button data-zone="mitte">Mitte</button>
+      <button data-zone="tueren">Türen</button>
+      <button data-zone="hinten">Hinten</button>
+    </div>
   </div>
-  <p class="hint">Einzelne Zonen nutzen den 8E-Befehl <span class="tag">UNGETESTET</span></p>
+  <p class="hint">Leiste = digitale LEDs (7E). Mitte/Türen/Hinten = RGB-LEDs (8E). Alle = beides.</p>
 </section>
 
 <!-- Farbe -->
@@ -134,9 +139,9 @@
 
 <!-- Helligkeit -->
 <section>
-  <h2>Helligkeit <span class="tag">UNGETESTET</span> <span class="val" id="briVal">100</span></h2>
+  <h2>Helligkeit <span class="val" id="briVal">100</span></h2>
   <input type="range" id="brightness" min="0" max="100" step="1" value="100">
-  <p class="hint">Wertebereich 0–100 ist angenommen, nicht bestätigt.</p>
+  <p class="hint">6–96 am Auto getestet. Ob der Fußraum mitgeht, ist noch offen.</p>
 </section>
 
 <!-- Favoriten -->
@@ -194,8 +199,11 @@
 /* =====================================================================
    PROTOKOLL
    Nur Byte-Arrays bauen, keine Oberfläche, kein Bluetooth.
-   Alle Befehle stammen aus dem Projektwissen. Am eigenen Kit ist noch
-   NICHTS getestet, darum steht überall UNGETESTET.
+   Alle Befehle stammen aus dem Projektwissen. Was am 18.12.2026 am Auto
+   funktioniert hat, steht als BESTÄTIGT da, alles andere als UNGETESTET.
+   Der Controller hat zwei Kanäle:
+     7E = Sinfonie = digitale LED-Leiste (Laufeffekte), keine Zonen
+     8E = Bunt     = normale RGB-LEDs (Fußraum …), mit Zonenmaske
    ===================================================================== */
 const Proto = (() => {
   const byte = v => Math.max(0, Math.min(255, Math.round(Number(v) || 0)));
@@ -205,22 +213,23 @@ const Proto = (() => {
   return {
     ZONE,
 
-    // Farbe alle Zonen: 7E 07 05 03 RR GG BB 10 EF
-    // UNGETESTET (Quelle: Metrolist, CarLightProtocol.kt)
+    // Farbe Sinfonie-Kanal (digitale Leiste): 7E 07 05 03 RR GG BB 10 EF
+    // BESTÄTIGT 18.12.2026: ändert nur die digitale Leiste, nicht den Fußraum
     color(r, g, b) {
       return [0x7E, 0x07, 0x05, 0x03, byte(r), byte(g), byte(b), 0x10, 0xEF];
     },
 
     // Farbe pro Zone: 8E 07 05 03 RR GG BB 10 MM
-    // MM: 10 = Mitte, 20 = Türen, 40 = hinten, per ODER kombinierbar
-    // UNGETESTET (offen: funktioniert 8E beim eigenen Kit?)
+    // MM: 10 = Mitte, 20 = Türen, 40 = hinten, per ODER kombinierbar, alle = 70
+    // BESTÄTIGT 18.12.2026 für 10, 30 und 70 (Fußraum). 20 und 40 allein:
+    // keine Reaktion, vermutlich weil die Zusatz-Steuergeräte noch fehlen.
     zoneColor(r, g, b, mask) {
       return [0x8E, 0x07, 0x05, 0x03, byte(r), byte(g), byte(b), 0x10, byte(mask) & 0x70];
     },
 
     // An:  7E 07 04 FF 00 01 02 01 EF
     // Aus: 7E 07 04 00 00 00 02 01 EF
-    // UNGETESTET (von verwandtem Modell MELK-OF21)
+    // BESTÄTIGT 18.12.2026: schaltet alles (Leiste und Fußraum)
     power(on) {
       return on
         ? [0x7E, 0x07, 0x04, 0xFF, 0x00, 0x01, 0x02, 0x01, 0xEF]
@@ -228,7 +237,8 @@ const Proto = (() => {
     },
 
     // Helligkeit: 7E 04 01 ii 01 FF 02 01 EF
-    // UNGETESTET (MELK-OF21). Wertebereich von ii unbekannt, Oberfläche nimmt 0–100 an.
+    // BESTÄTIGT 18.12.2026 für die Leiste, Werte 6–96 getestet.
+    // Offen: geht der Fußraum mit? Oberfläche nimmt 0–100 an.
     brightness(x) {
       return [0x7E, 0x04, 0x01, byte(x), 0x01, 0xFF, 0x02, 0x01, 0xEF];
     },
@@ -613,24 +623,43 @@ const Queue = {
    ZUSTAND
    ===================================================================== */
 const ZONE_BITS = { mitte: Proto.ZONE.MITTE, tueren: Proto.ZONE.TUEREN, hinten: Proto.ZONE.HINTEN };
+const ALL_RGB = Proto.ZONE.MITTE | Proto.ZONE.TUEREN | Proto.ZONE.HINTEN; // 0x70
+
+// Auswahl: strip = digitale Leiste (7E), mask = RGB-Zonen (8E)
+// Ältere Versionen speicherten nur zoneMask (0 = "Alle" = nur 7E).
+function normSel(x) {
+  if (x && typeof x === 'object' && 'strip' in x) {
+    return { strip: !!x.strip, mask: (Number(x.mask) || 0) & ALL_RGB };
+  }
+  const m = (Number(x && typeof x === 'object' ? x.mask : x) || 0) & ALL_RGB;
+  return m ? { strip: false, mask: m } : { strip: true, mask: ALL_RGB };
+}
 
 const state = {
   color: Store.get('color', '#ff0000'),
-  zoneMask: Store.get('zoneMask', 0),          // 0 = alle (7E-Befehl)
+  sel: normSel(Store.get('zoneSel', Store.get('zoneMask', 0))),
   brightness: Store.get('brightness', 100),
   speed: Store.get('speed', 50),
-  favorites: Store.get('favorites', []),
-  colorHistory: Store.get('colorHistory', []), // für Wiederherstellen nach Reconnect
+  favorites: Store.get('favorites', []).map(f => Object.assign({ hex: f.hex }, normSel(f))),
+  // Zuletzt gesendete Farben pro Kanal/Zone, für Wiederherstellen nach Reconnect
+  lastColors: Store.get('lastColors', { strip: null, zones: {} }),
   deleteMode: false
 };
+if (!state.lastColors || typeof state.lastColors !== 'object') state.lastColors = { strip: null, zones: {} };
+if (!state.lastColors.zones) state.lastColors.zones = {};
 
-function colorCommand(hex, mask) {
+const isAll = sel => sel.strip && sel.mask === ALL_RGB;
+
+// Liefert die nötigen Befehle: 7E für die Leiste, 8E für die RGB-Zonen
+function colorCommands(hex, sel) {
   const [r, g, b] = hexToRgb(hex);
-  return mask ? Proto.zoneColor(r, g, b, mask) : Proto.color(r, g, b);
+  const out = [];
+  if (sel.strip) out.push({ bytes: Proto.color(r, g, b), what: 'Leiste', key: 'color:strip' });
+  if (sel.mask) out.push({ bytes: Proto.zoneColor(r, g, b, sel.mask), what: zoneText(sel.mask), key: 'color:' + sel.mask });
+  return out;
 }
 
 function zoneText(mask) {
-  if (!mask) return 'Alle';
   const parts = [];
   if (mask & Proto.ZONE.MITTE) parts.push('Mitte');
   if (mask & Proto.ZONE.TUEREN) parts.push('Türen');
@@ -638,39 +667,55 @@ function zoneText(mask) {
   return parts.join('+');
 }
 
-function zoneShort(mask) {
-  if (!mask) return 'Alle';
-  let s = '';
-  if (mask & Proto.ZONE.MITTE) s += 'M';
-  if (mask & Proto.ZONE.TUEREN) s += 'T';
-  if (mask & Proto.ZONE.HINTEN) s += 'H';
+function selText(sel) {
+  if (isAll(sel)) return 'Alle';
+  const parts = [];
+  if (sel.strip) parts.push('Leiste');
+  if (sel.mask) parts.push(zoneText(sel.mask));
+  return parts.join(' + ') || 'nichts';
+}
+
+function selShort(sel) {
+  if (isAll(sel)) return 'Alle';
+  let s = sel.strip ? 'L' : '';
+  if (sel.mask & Proto.ZONE.MITTE) s += 'M';
+  if (sel.mask & Proto.ZONE.TUEREN) s += 'T';
+  if (sel.mask & Proto.ZONE.HINTEN) s += 'H';
   return s;
 }
 
-// Merkt sich, welche Farben zuletzt gesendet wurden.
-// "Alle" setzt die Liste zurück, Zonen-Befehle werden in Reihenfolge angehängt.
-function rememberColor(hex, mask) {
-  if (!mask) {
-    state.colorHistory = [{ hex, mask: 0 }];
-  } else {
-    state.colorHistory = state.colorHistory.filter(e => e.mask !== mask);
-    state.colorHistory.push({ hex, mask });
+function rememberColor(hex, sel) {
+  if (sel.strip) state.lastColors.strip = hex;
+  for (const bit of [Proto.ZONE.MITTE, Proto.ZONE.TUEREN, Proto.ZONE.HINTEN]) {
+    if (sel.mask & bit) state.lastColors.zones[bit] = hex;
   }
-  Store.set('colorHistory', state.colorHistory);
+  Store.set('lastColors', state.lastColors);
 }
 
 function sendColor() {
   const hex = state.color;
-  const mask = state.zoneMask;
-  rememberColor(hex, mask);
-  Queue.add(colorCommand(hex, mask), `Farbe ${hex} ${zoneText(mask)}`, 'color:' + mask);
+  const sel = state.sel;
+  const cmds = colorCommands(hex, sel);
+  if (!cmds.length) { log('INFO', 'Keine Zone gewählt, nichts gesendet'); return; }
+  rememberColor(hex, sel);
+  for (const c of cmds) Queue.add(c.bytes, `Farbe ${hex} ${c.what}`, c.key);
 }
 
+// Nach Reconnect: Leiste neu senden, RGB-Zonen mit gleicher Farbe zusammenfassen
 function replayColors() {
-  if (!state.colorHistory.length) return;
+  const lc = state.lastColors;
+  const byHex = {};
+  for (const bit of Object.keys(lc.zones)) {
+    const hex = lc.zones[bit];
+    if (hex) byHex[hex] = (byHex[hex] || 0) | Number(bit);
+  }
+  const jobs = [];
+  if (lc.strip) jobs.push({ hex: lc.strip, sel: { strip: true, mask: 0 } });
+  for (const hex of Object.keys(byHex)) jobs.push({ hex, sel: { strip: false, mask: byHex[hex] & ALL_RGB } });
+  if (!jobs.length) return;
   log('INFO', 'Letzte Farben werden neu gesendet');
-  for (const e of state.colorHistory) {
-    Queue.add(colorCommand(e.hex, e.mask), `Wiederherstellen ${e.hex} ${zoneText(e.mask)}`);
+  for (const j of jobs) {
+    for (const c of colorCommands(j.hex, j.sel)) Queue.add(c.bytes, `Wiederherstellen ${j.hex} ${c.what}`);
   }
 }
 
@@ -699,15 +744,19 @@ function updateButtons() {
 function renderZones() {
   for (const btn of document.querySelectorAll('#zones button')) {
     const z = btn.dataset.zone;
-    const on = z === 'alle' ? state.zoneMask === 0 : !!(state.zoneMask & ZONE_BITS[z]);
+    const on = z === 'alle' ? isAll(state.sel)
+      : z === 'leiste' ? state.sel.strip
+      : !!(state.sel.mask & ZONE_BITS[z]);
     btn.classList.toggle('on', on);
   }
   renderPreview();
 }
 
 function renderPreview() {
-  $('colorPreview').textContent =
-    'Sendet: ' + Proto.toHex(colorCommand(state.color, state.zoneMask)) + '  (' + zoneText(state.zoneMask) + ')';
+  const cmds = colorCommands(state.color, state.sel);
+  $('colorPreview').textContent = cmds.length
+    ? cmds.map(c => 'Sendet: ' + Proto.toHex(c.bytes) + '  (' + c.what + ')').join('\n')
+    : 'Keine Zone gewählt';
 }
 
 function renderFavorites() {
@@ -727,7 +776,7 @@ function renderFavorites() {
     const b = document.createElement('button');
     b.className = 'fav';
     b.style.background = f.hex;
-    b.textContent = zoneShort(f.mask);
+    b.textContent = selShort(f);
     b.addEventListener('click', () => {
       if (state.deleteMode) {
         state.favorites.splice(i, 1);
@@ -736,10 +785,10 @@ function renderFavorites() {
         return;
       }
       state.color = f.hex;
-      state.zoneMask = f.mask;
+      state.sel = normSel(f);
       $('color').value = f.hex;
       Store.set('color', state.color);
-      Store.set('zoneMask', state.zoneMask);
+      Store.set('zoneSel', state.sel);
       renderZones();
       sendColor();
     });
@@ -751,7 +800,8 @@ const SWATCHES = ['#ff0000', '#ff6a00', '#ffcc00', '#00ff00', '#00ffcc', '#00aaf
                   '#0000ff', '#7a00ff', '#ff00ff', '#ff0066', '#ffffff', '#ffb070'];
 
 const CHIPS = [
-  ['Rot alle', '7E 07 05 03 FF 00 00 10 EF'],
+  ['Leiste rot', '7E 07 05 03 FF 00 00 10 EF'],
+  ['RGB alle grün', '8E 07 05 03 00 FF 00 10 70'],
   ['Mitte rot', '8E 07 05 03 FF 00 00 10 10'],
   ['Türen rot', '8E 07 05 03 FF 00 00 10 20'],
   ['Hinten rot', '8E 07 05 03 FF 00 00 10 40'],
@@ -796,9 +846,10 @@ function init() {
   for (const btn of document.querySelectorAll('#zones button')) {
     btn.addEventListener('click', () => {
       const z = btn.dataset.zone;
-      if (z === 'alle') state.zoneMask = 0;
-      else state.zoneMask ^= ZONE_BITS[z];
-      Store.set('zoneMask', state.zoneMask);
+      if (z === 'alle') state.sel = { strip: true, mask: ALL_RGB };
+      else if (z === 'leiste') state.sel = { strip: !state.sel.strip, mask: state.sel.mask };
+      else state.sel = { strip: state.sel.strip, mask: state.sel.mask ^ ZONE_BITS[z] };
+      Store.set('zoneSel', state.sel);
       renderZones();
     });
   }
@@ -846,7 +897,7 @@ function init() {
 
   // Favoriten
   $('btnFavAdd').addEventListener('click', () => {
-    state.favorites.push({ hex: state.color, mask: state.zoneMask });
+    state.favorites.push({ hex: state.color, strip: state.sel.strip, mask: state.sel.mask });
     Store.set('favorites', state.favorites);
     if (state.deleteMode) state.deleteMode = false;
     renderFavorites();
@@ -908,7 +959,7 @@ function init() {
   renderZones();
   renderFavorites();
   updateButtons();
-  log('INFO', 'Version 19.12. (Bluefy-Fix)');
+  log('INFO', 'Version 19.12. b (Zonen: Leiste + RGB)');
   log('INFO', 'Bereit. ' + (BLE.supported() ? 'Web Bluetooth vorhanden.' : 'KEIN Web Bluetooth.'));
   log('INFO', 'Browser: ' + navigator.userAgent);
 }
