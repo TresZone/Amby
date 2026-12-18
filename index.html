@@ -141,7 +141,7 @@
 <section>
   <h2>Helligkeit <span class="val" id="briVal">100</span></h2>
   <input type="range" id="brightness" min="0" max="100" step="1" value="100">
-  <p class="hint">6–96 am Auto getestet. Ob der Fußraum mitgeht, ist noch offen.</p>
+  <p class="hint">Leiste (7E) bestätigt. Fußraum/RGB (8E) <span class="tag">UNGETESTET</span></p>
 </section>
 
 <!-- Favoriten -->
@@ -237,10 +237,16 @@ const Proto = (() => {
     },
 
     // Helligkeit: 7E 04 01 ii 01 FF 02 01 EF
-    // BESTÄTIGT 18.12.2026 für die Leiste, Werte 6–96 getestet.
-    // Offen: geht der Fußraum mit? Oberfläche nimmt 0–100 an.
+    // BESTÄTIGT 18.12.2026: dimmt NUR die Leiste (Sinfonie), Werte 0–100 getestet.
+    // Der Fußraum (Bunt) bleibt dabei gleich hell.
     brightness(x) {
       return [0x7E, 0x04, 0x01, byte(x), 0x01, 0xFF, 0x02, 0x01, 0xEF];
+    },
+
+    // Helligkeit Bunt-Kanal (RGB-LEDs, mit Zonen): 8E 07 01 ii 00 FF 02 01 MM
+    // UNGETESTET (Quelle: dekompilierte Magic CarLight 1.9.28, App-Bereich 2–100)
+    zoneBrightness(x, mask) {
+      return [0x8E, 0x07, 0x01, byte(x), 0x00, 0xFF, 0x02, 0x01, byte(mask) & 0x70];
     },
 
     // Effekt: 7E 07 03 vv 06 FF FF 00 EF
@@ -802,6 +808,8 @@ const SWATCHES = ['#ff0000', '#ff6a00', '#ffcc00', '#00ff00', '#00ffcc', '#00aaf
 const CHIPS = [
   ['Leiste rot', '7E 07 05 03 FF 00 00 10 EF'],
   ['RGB alle grün', '8E 07 05 03 00 FF 00 10 70'],
+  ['RGB Hellig. 20', '8E 07 01 14 00 FF 02 01 70'],
+  ['RGB Hellig. 100', '8E 07 01 64 00 FF 02 01 70'],
   ['Mitte rot', '8E 07 05 03 FF 00 00 10 10'],
   ['Türen rot', '8E 07 05 03 FF 00 00 10 20'],
   ['Hinten rot', '8E 07 05 03 FF 00 00 10 40'],
@@ -892,7 +900,9 @@ function init() {
     state.brightness = Number(e.target.value);
     $('briVal').textContent = state.brightness;
     Store.set('brightness', state.brightness);
-    Queue.add(Proto.brightness(state.brightness), 'Helligkeit ' + state.brightness, 'bri');
+    // Ein Regler für beide Kanäle: 7E für die Leiste, 8E (alle RGB-Zonen) für den Fußraum
+    Queue.add(Proto.brightness(state.brightness), 'Helligkeit Leiste ' + state.brightness, 'bri');
+    Queue.add(Proto.zoneBrightness(state.brightness, ALL_RGB), 'Helligkeit RGB ' + state.brightness, 'bri8e');
   });
 
   // Favoriten
@@ -959,7 +969,7 @@ function init() {
   renderZones();
   renderFavorites();
   updateButtons();
-  log('INFO', 'Version 19.12. b (Zonen: Leiste + RGB)');
+  log('INFO', 'Version 19.12. c (Helligkeit auch RGB)');
   log('INFO', 'Bereit. ' + (BLE.supported() ? 'Web Bluetooth vorhanden.' : 'KEIN Web Bluetooth.'));
   log('INFO', 'Browser: ' + navigator.userAgent);
 }
