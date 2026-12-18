@@ -352,9 +352,11 @@ const log = (type, text) => Log.add(type, text);
 /* =====================================================================
    BLUETOOTH
    ===================================================================== */
-const SERVICE = 0xfff0;
-const CHAR_WRITE = 0xfff3;
-const CHAR_NOTIFY = 0xfff4;
+// Volle 128-bit-UUIDs als Text (klein geschrieben). Bluefy lehnt kurze
+// Zahlen wie 0xfff0 offenbar ab, Chrome nimmt beides.
+const SERVICE     = '0000fff0-0000-1000-8000-00805f9b34fb';
+const CHAR_WRITE  = '0000fff3-0000-1000-8000-00805f9b34fb';
+const CHAR_NOTIFY = '0000fff4-0000-1000-8000-00805f9b34fb';
 
 // Timing aus dem Projektwissen (Metrolist)
 const DELAY_BEFORE_DISCOVERY = 400;
@@ -370,6 +372,7 @@ const BLE = {
   busy: false,
   manualDisconnect: false,
   hasConnectedBefore: false,
+  noOptionalServices: false,
 
   supported() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); },
 
@@ -377,13 +380,27 @@ const BLE = {
     return this.ready && !!this.writeChar && !!this.device && this.device.gatt.connected;
   },
 
-  // Nur aus einem Button-Klick aufrufen (Browser-Vorgabe)
+  // Nur aus einem Button-Klick aufrufen (Browser-Vorgabe).
+  // 1. Versuch mit optionalServices. Lehnt der Browser sofort ab (kein
+  // Abbruch durch dich), kommt ein 2. Versuch ohne optionalServices.
   async request(acceptAll) {
-    const opts = acceptAll
-      ? { acceptAllDevices: true, optionalServices: [SERVICE] }
-      : { filters: [{ namePrefix: 'MHRS' }], optionalServices: [SERVICE] };
+    const base = acceptAll ? { acceptAllDevices: true } : { filters: [{ namePrefix: 'MHRS' }] };
+    const opts = Object.assign({}, base, { optionalServices: [SERVICE] });
     log('INFO', 'Gerätesuche ' + (acceptAll ? '(alle Geräte)' : '(Name beginnt mit MHRS)'));
-    const dev = await navigator.bluetooth.requestDevice(opts);
+    log('INFO', 'Optionen: ' + JSON.stringify(opts));
+    this.noOptionalServices = false;
+    let dev;
+    const t0 = Date.now();
+    try {
+      dev = await navigator.bluetooth.requestDevice(opts);
+    } catch (e) {
+      const ms = Date.now() - t0;
+      if (isUserCancel(e) || ms > 1000) throw e;
+      log('ERR', `Gerätesuche nach ${ms} ms abgelehnt: ${errText(e)}`);
+      log('INFO', 'Zweiter Versuch ohne optionalServices: ' + JSON.stringify(base));
+      dev = await navigator.bluetooth.requestDevice(base);
+      this.noOptionalServices = true;
+    }
     if (this.device && this.device !== dev) {
       this.device.removeEventListener('gattserverdisconnected', onDisconnected);
     }
@@ -409,7 +426,7 @@ const BLE = {
         server = await withTimeout(dev.gatt.connect(), 10000, 'GATT verbinden');
       } catch (e) {
         lastErr = e;
-        log('ERR', 'Verbinden fehlgeschlagen: ' + e.message);
+        log('ERR', 'Verbinden fehlgeschlagen: ' + errText(e));
         await sleep(500);
       }
     }
@@ -425,7 +442,7 @@ const BLE = {
       const chars = await service.getCharacteristics();
       for (const c of chars) log('INFO', 'Characteristic ' + shortUuid(c.uuid) + ' ' + propsText(c.properties));
     } catch (e) {
-      log('INFO', 'Characteristics-Liste nicht lesbar: ' + e.message);
+      log('INFO', 'Characteristics-Liste nicht lesbar: ' + errText(e));
     }
 
     this.writeChar = await service.getCharacteristic(CHAR_WRITE);
@@ -442,7 +459,7 @@ const BLE = {
         log('INFO', 'FFF4 vorhanden, aber ohne Notify ' + propsText(n.properties));
       }
     } catch (e) {
-      log('INFO', 'FFF4 nicht verfügbar: ' + e.message);
+      log('INFO', 'FFF4 nicht verfügbar: ' + errText(e));
     }
 
     await sleep(DELAY_BEFORE_FIRST_CMD);
@@ -473,6 +490,31 @@ const BLE = {
     if (this.device && this.device.gatt.connected) this.device.gatt.disconnect();
   }
 };
+
+// Fehler lesbar machen, auch wenn der Browser kein echtes Error-Objekt
+// liefert (Bluefy lehnt z. B. mit undefined oder einem Text ab).
+function errText(e) {
+  if (e === undefined) return 'undefined (kein Fehlerobjekt)';
+  if (e === null) return 'null (kein Fehlerobjekt)';
+  if (typeof e !== 'object') return typeof e + ': ' + String(e);
+  const parts = [];
+  try { parts.push('Typ=' + Object.prototype.toString.call(e)); } catch (_) {}
+  try { if (e.name) parts.push('name=' + e.name); } catch (_) {}
+  try { if (e.message) parts.push('message=' + e.message); } catch (_) {}
+  try { if (e.code !== undefined) parts.push('code=' + e.code); } catch (_) {}
+  try { parts.push('String=' + String(e)); } catch (_) {}
+  try {
+    const keys = Object.getOwnPropertyNames(e).filter(k => k !== 'stack');
+    const j = JSON.stringify(e, keys);
+    if (j && j !== '{}') parts.push('JSON=' + j);
+  } catch (_) {}
+  return parts.join(' | ') || '(leer)';
+}
+
+// Abbruch durch dich (Auswahlfenster geschlossen) ist kein Fehler
+function isUserCancel(e) {
+  return !!(e && typeof e === 'object' && e.name === 'NotFoundError');
+}
 
 function shortUuid(uuid) {
   const m = /^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/i.exec(uuid);
@@ -554,7 +596,7 @@ const Queue = {
             log('TX', `${hex}  · ${it.label} · ${mode}`);
             sent = true;
           } catch (e) {
-            log('ERR', `${hex}  · ${it.label} · ${e.message}`);
+            log('ERR', `${hex}  · ${it.label} · ${errText(e)}`);
           }
         }
         if (!sent) log('ERR', 'Aufgegeben: ' + it.label);
@@ -737,7 +779,8 @@ function init() {
     try {
       await BLE.request($('optAllDevices').checked);
     } catch (e) {
-      log('INFO', 'Gerätesuche abgebrochen: ' + e.message);
+      if (isUserCancel(e)) log('INFO', 'Gerätesuche abgebrochen: ' + errText(e));
+      else log('ERR', 'Gerätesuche fehlgeschlagen: ' + errText(e));
       return;
     }
     await doConnect();
@@ -858,10 +901,16 @@ function init() {
   $('btnLogClear').addEventListener('click', () => Log.clear());
   $('btnLogCopy').addEventListener('click', copyLog);
 
+  // Alles, was sonst still verschwindet, ins Log
+  window.addEventListener('unhandledrejection', ev => log('ERR', 'Unbehandelt: ' + errText(ev.reason)));
+  window.addEventListener('error', ev => log('ERR', 'JS-Fehler: ' + (ev.message || errText(ev.error))));
+
   renderZones();
   renderFavorites();
   updateButtons();
+  log('INFO', 'Version 19.12. (Bluefy-Fix)');
   log('INFO', 'Bereit. ' + (BLE.supported() ? 'Web Bluetooth vorhanden.' : 'KEIN Web Bluetooth.'));
+  log('INFO', 'Browser: ' + navigator.userAgent);
 }
 
 async function doConnect() {
@@ -878,7 +927,8 @@ async function doConnect() {
     if ($('optHandshake').checked) sendHandshake();
     if (isReconnect) replayColors();
   } catch (e) {
-    log('ERR', 'Verbindung fehlgeschlagen: ' + e.message);
+    log('ERR', 'Verbindung fehlgeschlagen: ' + errText(e));
+    if (BLE.noOptionalServices) log('INFO', 'Hinweis: Gerät wurde ohne optionalServices gewählt, darum evtl. kein Zugriff auf FFF0.');
     setStatus('Fehler', 'error');
     BLE.manualDisconnect = true;
     try { if (BLE.device && BLE.device.gatt.connected) BLE.device.gatt.disconnect(); } catch (_) {}
