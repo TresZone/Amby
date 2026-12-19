@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ambi</string>
+    <string name="title_activity_main">Ambi</string>
+    <string name="package_name">io.github.treszone.ambi</string>
+    <string name="custom_url_scheme">io.github.treszone.ambi</string>
+</resources>

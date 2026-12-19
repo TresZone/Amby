@@ -182,6 +182,8 @@
   details[open].card > summary::after { content: "▴"; }
 
   .banner { background: rgba(255,92,92,.14); color: #ffb3b3; border-radius: var(--r); padding: 14px; margin-bottom: 12px; font-size: 15px; line-height: 1.4; }
+  .banner.info { background: rgba(79,140,255,.14); color: #cfe0ff; display: flex; align-items: center; gap: 12px; }
+  .banner.info span { flex: 1; }
 
   /* Einrichtung */
   #setup { position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow-y: auto;
@@ -223,6 +225,7 @@
 
 <main>
   <div id="noBt" class="banner" hidden></div>
+  <div id="updBar" class="banner info" hidden><span>Neue Version der App da</span><button id="btnUpdBar" class="btn primary small">Laden</button></div>
 
   <!-- ============ LICHT ============ -->
   <section id="tab-licht" class="tab">
@@ -341,6 +344,7 @@
       </div>
       <label class="check mt"><input type="checkbox" id="optAll"> alle Geräte anzeigen</label>
       <label class="check"><input type="checkbox" id="optReplay"> nach Neu-Verbinden letzten Zustand senden</label>
+      <label class="check" id="optAutoWrap" hidden><input type="checkbox" id="optAuto"> automatisch verbinden (beim Öffnen der App und nach Abbruch)</label>
     </div>
 
     <div class="card">
@@ -355,7 +359,7 @@
     </div>
 
     <div class="card">
-      <h2>Als App nutzen</h2>
+      <h2 id="installTitle">Als App nutzen</h2>
       <div id="installBox"></div>
     </div>
 
@@ -401,7 +405,7 @@
       </div>
     </details>
 
-    <p class="hint" style="text-align:center"><span id="ver"></span> · <a href="test.html" style="color:var(--muted)">alte Testseite</a></p>
+    <p class="hint" style="text-align:center"><span id="ver"></span><span id="testLink"> · <a href="test.html" style="color:var(--muted)">alte Testseite</a></span></p>
   </section>
 </main>
 
@@ -438,7 +442,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 1.1 (19.12.2026)';
+const APP_VERSION = 'Ambi 1.2 (19.12.2026)';
 
 /* =====================================================================
    PROTOKOLL
@@ -974,21 +978,185 @@ const DELAY_BEFORE_FIRST_CMD = 150;
 const GAP_MS = 60;
 const MAX_RETRIES = 3;
 
+/* ---------------------------------------------------------------------
+   NATIVE ANDROID-APP (Capacitor)
+   In der APK gibt es kein Web Bluetooth. Stattdessen das Plugin
+   @capacitor-community/bluetooth-le, hier verpackt wie Web Bluetooth
+   (device.gatt.connect(), getPrimaryService(), writeValue…), damit der
+   restliche Code für Web und App derselbe bleibt.
+   Im Browser (Chrome, Bluefy) ist NATIVE false und nichts davon läuft.
+   --------------------------------------------------------------------- */
+const CAP = window.Capacitor;
+const NATIVE = !!(CAP && typeof CAP.isNativePlatform === 'function' && CAP.isNativePlatform());
+const NBLE = NATIVE && CAP.Plugins ? CAP.Plugins.BluetoothLe : null;
+const NAPP = NATIVE && CAP.Plugins ? CAP.Plugins.App : null;
+
+const NativeBluetooth = (() => {
+  if (!NBLE) return null;
+  const toHex = data => {
+    const u = data instanceof Uint8Array ? data : new Uint8Array(data.buffer || data, data.byteOffset || 0, data.byteLength);
+    return Array.from(u, b => b.toString(16).padStart(2, '0')).join('');
+  };
+  const fromHex = str => {
+    const t = String(str || '').replace(/[^0-9a-f]/gi, ''), out = new Uint8Array(t.length >> 1);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(t.substr(i * 2, 2), 16);
+    return out;
+  };
+  const errMsg = e => String((e && (e.message || e.errorMessage)) || e || '');
+
+  let initP = null;
+  function init() {
+    // Fragt beim ersten Mal nach „Geräte in der Nähe“ (Android 12+)
+    if (!initP) initP = NBLE.initialize({ androidNeverForLocation: true }).catch(e => {
+      initP = null;
+      throw new Error('Bluetooth-Berechtigung fehlt (' + errMsg(e) + '). Einstellungen → Apps → Ambi → Berechtigungen → Geräte in der Nähe.');
+    });
+    return initP;
+  }
+  async function ready() {
+    await init();
+    let on = true;
+    try { const r = await NBLE.isEnabled(); on = !(r && r.value === false); } catch (_) {}
+    if (!on) {
+      log('INFO', 'Bluetooth ist aus, frage nach Einschalten');
+      try { await NBLE.requestEnable(); } catch (e) { throw new Error('Bluetooth ist aus'); }
+    }
+  }
+
+  class Emitter {
+    constructor() { this._l = {}; }
+    addEventListener(t, f) { (this._l[t] = this._l[t] || []).push(f); }
+    removeEventListener(t, f) { const a = this._l[t]; if (a && a.indexOf(f) >= 0) a.splice(a.indexOf(f), 1); }
+    _emit(t) { for (const f of (this._l[t] || []).slice()) { try { f({ target: this }); } catch (e) { log('ERR', 'Event ' + t + ': ' + errText(e)); } } }
+  }
+
+  class NChar extends Emitter {
+    constructor(dev, service, info) {
+      super();
+      this.device = dev; this.service = service;
+      this.uuid = String(info.uuid).toLowerCase();
+      this.properties = info.properties || {};
+      this.value = null; this._sub = null;
+    }
+    _args(extra) { return Object.assign({ deviceId: this.device.id, service: this.service, characteristic: this.uuid }, extra || {}); }
+    async writeValueWithoutResponse(data) { await NBLE.writeWithoutResponse(this._args({ value: toHex(data) })); }
+    async writeValueWithResponse(data) { await NBLE.write(this._args({ value: toHex(data) })); }
+    async startNotifications() {
+      const key = `notification|${this.device.id}|${this.service}|${this.uuid}`;
+      if (this._sub) { try { await this._sub.remove(); } catch (_) {} }
+      this._sub = await NBLE.addListener(key, ev => {
+        const u = fromHex(ev && ev.value);
+        this.value = new DataView(u.buffer);
+        this._emit('characteristicvaluechanged');
+      });
+      await NBLE.startNotifications(this._args());
+      return this;
+    }
+  }
+
+  class NService {
+    constructor(dev, info) {
+      this.device = dev;
+      this.uuid = String(info.uuid).toLowerCase();
+      this._chars = (info.characteristics || []).map(c => new NChar(dev, this.uuid, c));
+    }
+    async getCharacteristics() { return this._chars.slice(); }
+    async getCharacteristic(uuid) {
+      const c = this._chars.find(x => x.uuid === uuid.toLowerCase());
+      if (!c) throw new Error('Characteristic ' + shortUuid(uuid) + ' nicht gefunden');
+      return c;
+    }
+  }
+
+  class NGatt {
+    constructor(dev) { this.device = dev; this.connected = false; this._services = null; }
+    _lost() {
+      const was = this.connected;
+      this.connected = false; this._services = null;
+      if (was) this.device._emit('gattserverdisconnected');
+    }
+    async connect() {
+      await ready();
+      const d = this.device;
+      if (!d._discSub) d._discSub = await NBLE.addListener('disconnected|' + d.id, () => this._lost());
+      // Direkt per gespeicherter Adresse, ohne Suche. Eigenes Timeout knapp unter dem der App (10 s).
+      await NBLE.connect({ deviceId: d.id, timeout: 9000 });
+      this.connected = true;
+      return this;
+    }
+    async getPrimaryService(uuid) {
+      if (!this.connected) throw new Error('Nicht verbunden');
+      if (!this._services) {
+        const r = await NBLE.getServices({ deviceId: this.device.id });
+        this._services = ((r && r.services) || []).map(x => new NService(this.device, x));
+      }
+      const s = this._services.find(x => x.uuid === uuid.toLowerCase());
+      if (!s) throw new Error('Service ' + shortUuid(uuid) + ' nicht gefunden');
+      return s;
+    }
+    disconnect() {
+      NBLE.disconnect({ deviceId: this.device.id }).catch(() => {});
+      this._lost();
+    }
+  }
+
+  class NDevice extends Emitter {
+    constructor(id, name) { super(); this.id = id; this.name = name || ''; this.gatt = new NGatt(this); }
+  }
+  const cache = {};
+  function dev(id, name) {
+    let d = cache[id];
+    if (!d) d = cache[id] = new NDevice(id, name);
+    else if (name) d.name = name;
+    return d;
+  }
+
+  return {
+    // Auswahlfenster von Android (statt Browser). namePrefix "MHRS" oder alle Geräte.
+    async requestDevice(opts) {
+      await ready();
+      const o = {};
+      const f = opts && opts.filters && opts.filters[0];
+      if (f && f.namePrefix) o.namePrefix = f.namePrefix;
+      if (opts && opts.optionalServices) o.optionalServices = opts.optionalServices;
+      let r;
+      try { r = await NBLE.requestDevice(o); }
+      catch (e) {
+        const m = errMsg(e);
+        if (/cancel|no device found/i.test(m)) { const x = new Error(m); x.name = 'NotFoundError'; throw x; }
+        throw e;
+      }
+      const d = dev(r.deviceId, r.name);
+      Store.set('nativeDevice', { id: d.id, name: d.name });
+      return d;
+    },
+    // Gemerktes Gerät (Android: MAC-Adresse), damit Verbinden ohne Suche geht
+    async getDevices() {
+      const s = Store.get('nativeDevice', null);
+      return s && s.id ? [dev(s.id, s.name)] : [];
+    }
+  };
+})();
+
+// Web Bluetooth im Browser, Plugin in der Android-App
+function bt() { return NATIVE ? NativeBluetooth : navigator.bluetooth; }
+
 const BLE = {
   device: null, writeChar: null, notifyChar: null,
   ready: false, busy: false, manualDisconnect: false,
   hasConnectedBefore: false, noOptionalServices: false,
   dropped: false, fromKnown: false,
 
-  supported() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); },
+  supported() { const b = bt(); return !!(b && b.requestDevice); },
   isConnected() { return this.ready && !!this.writeChar && !!this.device && this.device.gatt.connected; },
 
   // Schon einmal erlaubtes Gerät ohne Auswahlfenster holen (nur wo der Browser
   // getDevices() kann, sonst null). Experimentell.
   async known() {
     try {
-      if (!navigator.bluetooth || typeof navigator.bluetooth.getDevices !== 'function') return null;
-      const list = await navigator.bluetooth.getDevices();
+      const b = bt();
+      if (!b || typeof b.getDevices !== 'function') return null;
+      const list = await b.getDevices();
       return list.find(d => (d.name || '').indexOf('MHRS') === 0) || null;
     } catch (e) { return null; }
   },
@@ -1011,13 +1179,13 @@ const BLE = {
     let dev;
     const t0 = Date.now();
     try {
-      dev = await navigator.bluetooth.requestDevice(opts);
+      dev = await bt().requestDevice(opts);
     } catch (e) {
       const ms = Date.now() - t0;
       if (isUserCancel(e) || ms > 1000) throw e;
       log('ERR', `Gerätesuche nach ${ms} ms abgelehnt: ${errText(e)}`);
       log('INFO', 'Zweiter Versuch ohne optionalServices');
-      dev = await navigator.bluetooth.requestDevice(base);
+      dev = await bt().requestDevice(base);
       this.noOptionalServices = true;
     }
     this.adopt(dev, false);
@@ -1126,11 +1294,40 @@ function onDisconnected() {
   } else {
     log('ERR', 'Verbindung abgebrochen');
     BLE.dropped = true;
-    toast('Verbindung weg – oben auf „Neu verbinden“ tippen');
+    toast(AutoConn.on() ? 'Verbindung weg – verbinde neu…' : 'Verbindung weg – oben auf „Neu verbinden“ tippen');
     try { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch (_) {}
+    AutoConn.start('nach Abbruch', 1500);
   }
   renderConn();
 }
+
+/* Nur Android-App: automatisch verbinden beim Öffnen, bei Rückkehr in die App
+   und nach einem Abbruch (z. B. Zündung kurz weg beim Starten).
+   Bis zu 6 Versuche, dann Ruhe. Nach „Trennen“ von Hand nicht mehr, bis du
+   wieder selbst verbindest. UNGETESTET am Auto. */
+const AutoConn = {
+  timer: null, tries: 0, paused: false, MAX: 6,
+  on() { return NATIVE && settings.autoConnect !== false && !this.paused; },
+  start(reason, ms) {
+    if (!this.on()) return;
+    this.tries = 0;
+    this.kick(reason, ms || 300);
+  },
+  kick(reason, ms) {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.tick(reason), ms);
+  },
+  async tick(reason) {
+    this.timer = null;
+    if (!this.on() || document.hidden || !BLE.device || BLE.busy || BLE.isConnected()) return;
+    this.tries++;
+    log('INFO', `Automatisch verbinden (${reason}, ${this.tries}/${this.MAX})`);
+    await doConnect(true);
+    if (!BLE.isConnected() && this.tries < this.MAX && this.on() && !document.hidden) this.kick(reason, 5000);
+  },
+  pause() { this.paused = true; clearTimeout(this.timer); this.timer = null; },
+  resume() { this.paused = false; }
+};
 
 
 /* =====================================================================
@@ -1221,7 +1418,7 @@ const nameOf = k => {
   return it ? it.def : String(k);
 };
 
-const settings = Object.assign({ allDevices: Store.get('optAllDevices', false), replay: true }, Store.get('settings', {}));
+const settings = Object.assign({ allDevices: Store.get('optAllDevices', false), replay: true, autoConnect: true }, Store.get('settings', {}));
 
 // Alte Favoriten der Testseite übernehmen (nur Farben)
 function loadFavs() {
@@ -1444,9 +1641,10 @@ async function onConnTap() {
   if (!BLE.supported()) { showNoBt(true); return; }
   if (BLE.busy) return;
   if (BLE.isConnected()) {
-    if (await ask('Trennen?', 'Die Verbindung zum Controller wird getrennt.', 'Trennen')) BLE.disconnect();
+    if (await ask('Trennen?', 'Die Verbindung zum Controller wird getrennt.', 'Trennen')) { AutoConn.pause(); BLE.disconnect(); }
     return;
   }
+  AutoConn.resume();
   if (BLE.device) { await doConnect(); return; }
   await searchAndConnect();
 }
@@ -1461,7 +1659,7 @@ async function searchAndConnect() {
   await doConnect();
 }
 
-async function doConnect() {
+async function doConnect(quiet) {
   if (BLE.busy) return;
   const isReconnect = BLE.hasConnectedBefore;
   BLE.busy = true;
@@ -1472,14 +1670,17 @@ async function doConnect() {
     BLE.dropped = false;
     log('INFO', 'Verbunden' + (isReconnect ? ' (neu)' : '') + ': ' + (BLE.device.name || 'Gerät'));
     toast('Verbunden');
+    AutoConn.resume();
     if (isReconnect && settings.replay) replay();
   } catch (e) {
     log('ERR', 'Verbindung fehlgeschlagen: ' + errText(e));
     if (BLE.noOptionalServices) log('INFO', 'Hinweis: Gerät wurde ohne optionalServices gewählt, darum evtl. kein Zugriff auf FFF0.');
     BLE.manualDisconnect = true;
     try { if (BLE.device && BLE.device.gatt.connected) BLE.device.gatt.disconnect(); } catch (_) {}
-    if (BLE.fromKnown && !BLE.hasConnectedBefore) {
+    if (quiet) { /* automatischer Versuch: kein Hinweis, nur Log */ }
+    else if (BLE.fromKnown && !BLE.hasConnectedBefore && !NATIVE) {
       // Gespeichertes Gerät hat nicht geklappt: nächster Tipp öffnet die Gerätesuche
+      // (in der Android-App bleibt das Gerät gemerkt, anderes Gerät über „Mehr → Gerät suchen“)
       BLE.device = null;
       toast('Nicht erreicht – nochmal tippen für die Gerätesuche');
     } else toast('Verbindung fehlgeschlagen – Zündung an?');
@@ -1498,6 +1699,7 @@ function showNoBt(force) {
   b.hidden = false;
   b.textContent = isIOS()
     ? 'Auf dem iPhone hat nur die App „Bluefy“ Bluetooth für Webseiten. Öffne diese Seite in Bluefy.'
+    : NATIVE ? 'Bluetooth-Plugin der App fehlt. Bitte die App neu installieren.'
     : 'Dieser Browser kann kein Web Bluetooth. Auf Android bitte Chrome nehmen.'
       + (window.isSecureContext ? '' : ' Außerdem muss die Seite über https laufen.');
 }
@@ -2027,6 +2229,7 @@ let installEvt = null;
 function renderInstall() {
   const box = $('installBox');
   box.textContent = '';
+  if (NATIVE) { Updater.render(box); return; }
   if (isStandalone()) {
     box.appendChild(el('p', 'hint', 'Läuft als App ✓ (Vollbild, eigenes Symbol).'));
     return;
@@ -2054,7 +2257,115 @@ function renderInstall() {
     box.appendChild(el('p', 'hint', 'Android: In Chrome oben rechts auf ⋮ tippen → „App installieren“ oder „Zum Startbildschirm hinzufügen“.'));
   }
 }
+/* Nur Android-App: Updates. GitHub baut bei jeder Änderung eine neue APK
+   (Release „android-<Build>“). Die App fragt beim Start, ob es eine neuere gibt,
+   und lädt sie auf Tipp im Browser herunter. Installieren = drüber installieren,
+   Favoriten und Einstellungen bleiben. */
+const Updater = {
+  API: 'https://api.github.com/repos/TresZone/Amby/releases/latest',
+  APK: 'https://github.com/TresZone/Amby/releases/latest/download/Ambi.apk',
+  info: null, latest: null, state: '',
+  mine() { return this.info ? Number(this.info.build) || 0 : 0; },
+  async loadInfo() {
+    if (this.info || !NAPP) return;
+    try { this.info = await NAPP.getInfo(); } catch (e) { log('INFO', 'App-Info: ' + errText(e)); }
+  },
+  async check(manual) {
+    if (!NATIVE) return;
+    await this.loadInfo();
+    this.state = 'suche'; renderInstall();
+    try {
+      const r = await withTimeout(fetch(this.API, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } }), 8000, 'Update-Suche');
+      if (r.status === 404) { this.state = 'keins'; this.latest = null; }
+      else {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        const m = /(\d+)\s*$/.exec(j.tag_name || '');
+        const apk = (j.assets || []).find(a => /\.apk$/i.test(a.name || ''));
+        this.latest = { build: m ? Number(m[1]) : 0, name: j.name || j.tag_name, url: (apk && apk.browser_download_url) || this.APK };
+        this.state = this.latest.build > this.mine() ? 'neu' : 'aktuell';
+      }
+      log('INFO', 'Update-Suche: installiert Build ' + this.mine() + ', neueste ' + (this.latest ? 'Build ' + this.latest.build : '–'));
+      if (this.state === 'neu') toast('Neue App-Version da');
+      else if (manual) toast('Ambi ist aktuell');
+    } catch (e) {
+      this.state = 'fehler';
+      log('INFO', 'Update-Suche: ' + errText(e));
+      if (manual) toast('Update-Suche nicht möglich – kein Netz?');
+    }
+    $('updBar').hidden = this.state !== 'neu';
+    renderInstall();
+  },
+  download() {
+    buzz();
+    const url = (this.latest && this.latest.url) || this.APK;
+    log('INFO', 'Update laden: ' + url);
+    toast('Download startet im Browser…');
+    // Fremde Adressen öffnet die App im Browser (Chrome lädt die APK)
+    location.href = url;
+  },
+  render(box) {
+    $('installTitle').textContent = 'App & Updates';
+    const v = this.info ? `Version ${this.info.version} · Build ${this.info.build}` : 'Version unbekannt';
+    box.appendChild(el('p', 'hint', 'Android-App ✓ · ' + v));
+    const txt = { suche: 'Suche nach Updates…', aktuell: 'Du hast die neueste Version.',
+      keins: 'Noch keine Version veröffentlicht.', fehler: 'Update-Suche ging nicht (kein Netz?).',
+      neu: 'Neue Version da: ' + (this.latest ? this.latest.name : '') }[this.state];
+    if (txt) box.appendChild(el('p', 'hint', txt));
+    const row = el('div', 'row');
+    if (this.state === 'neu') {
+      const b = el('button', 'btn primary', 'Update laden');
+      b.onclick = () => this.download();
+      row.appendChild(b);
+    }
+    const c = el('button', 'btn', 'Nach Update suchen');
+    c.disabled = this.state === 'suche';
+    c.onclick = () => { buzz(); this.check(true); };
+    row.appendChild(c);
+    box.appendChild(row);
+    box.appendChild(el('p', 'hint', 'Update: laden, antippen, „Installieren“. Favoriten und Einstellungen bleiben.'));
+  }
+};
+
+function initNative() {
+  if (!NATIVE) return;
+  document.documentElement.classList.add('native');
+  $('testLink').hidden = true;
+  $('optAutoWrap').hidden = false;
+  $('optAuto').checked = settings.autoConnect !== false;
+  $('optAuto').onchange = e => {
+    settings.autoConnect = e.target.checked;
+    Store.set('settings', settings);
+    if (e.target.checked) { AutoConn.resume(); AutoConn.start('eingeschaltet'); }
+  };
+  $('btnUpdBar').onclick = () => Updater.download();
+
+  // Zurück in die App (z. B. nach dem Einsteigen): neu verbinden
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && BLE.device && !BLE.isConnected()) AutoConn.start('App wieder offen', 500);
+  });
+
+  // Android-Zurück-Taste: Dialog zu, sonst zur Licht-Seite, sonst App in den Hintergrund
+  if (NAPP) {
+    NAPP.addListener('backButton', () => {
+      if (!$('sheet').hidden) { $('sheetCancel').click(); return; }
+      if ($('setup').hidden && state.tab !== 'licht') { showTab('licht'); return; }
+      NAPP.minimizeApp().catch(() => {});
+    });
+  }
+
+  Updater.loadInfo().then(() => {
+    if (Updater.info) {
+      $('ver').textContent = APP_VERSION + ' · App ' + Updater.info.version + ' (Build ' + Updater.info.build + ')';
+      log('INFO', 'Android-App ' + Updater.info.version + ' Build ' + Updater.info.build);
+    }
+    renderInstall();
+    Updater.check(false);
+  });
+}
+
 function initPwa() {
+  if (NATIVE) return; // Kein Service Worker in der App: alles liegt schon in der APK
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
   window.addEventListener('appinstalled', () => { installEvt = null; log('INFO', 'Als App installiert'); renderInstall(); });
   if ('serviceWorker' in navigator && window.isSecureContext) {
@@ -2213,8 +2524,8 @@ function init() {
   };
 
   // Mehr
-  $('btnSearch').onclick = () => { buzz(); if (BLE.isConnected()) BLE.disconnect(); searchAndConnect(); };
-  $('btnDisconnect').onclick = () => { buzz(); BLE.disconnect(); };
+  $('btnSearch').onclick = () => { buzz(); AutoConn.resume(); if (BLE.isConnected()) BLE.disconnect(); searchAndConnect(); };
+  $('btnDisconnect').onclick = () => { buzz(); AutoConn.pause(); BLE.disconnect(); };
   $('optAll').checked = !!settings.allDevices;
   $('optReplay').checked = !!settings.replay;
   $('optAll').onchange = e => { settings.allDevices = e.target.checked; Store.set('settings', settings); };
@@ -2256,9 +2567,11 @@ function init() {
   $('ver').textContent = APP_VERSION;
 
   initPwa();
+  initNative();
 
   log('INFO', APP_VERSION);
-  log('INFO', 'Bereit. ' + (BLE.supported() ? 'Web Bluetooth vorhanden.' : 'KEIN Web Bluetooth.'));
+  log('INFO', 'Bereit. ' + (NATIVE ? (BLE.supported() ? 'Android-App, natives Bluetooth.' : 'Android-App, Bluetooth-Plugin FEHLT.')
+    : (BLE.supported() ? 'Web Bluetooth vorhanden.' : 'KEIN Web Bluetooth.')));
   log('INFO', 'Browser: ' + navigator.userAgent);
 
   // Erster Start: erst einrichten, danach baut finishSetup() die Oberfläche
@@ -2272,6 +2585,7 @@ function init() {
         BLE.adopt(dev, true);
         log('INFO', 'Bekanntes Gerät: ' + (dev.name || dev.id) + ' (Verbinden ohne Suche, experimentell)');
         renderConn();
+        if (config) AutoConn.start('App-Start', 600);
       }
     });
   }

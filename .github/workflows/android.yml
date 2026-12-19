@@ -1,0 +1,115 @@
+# Baut die Android-App (APK) automatisch bei jeder Änderung.
+#  - main:        neues Release „android-<Build>“ mit Ambi.apk (die App bietet es als Update an)
+#  - andere Zweige: Vorab-Version (Pre-release) zum Testen
+# Signiert wird mit dem Secret AMBI_SIGNING (Zeile 1 = Passwort, danach der Schlüssel als Base64).
+# Immer derselbe Schlüssel = Updates lassen sich über die alte App installieren.
+name: Android-App bauen
+
+on:
+  push:
+    branches: [main, android-app]
+    paths-ignore: ['README.md', 'test.html']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Web-App in die Android-Hülle kopieren
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Signierschlüssel
+        env:
+          AMBI_SIGNING: ${{ secrets.AMBI_SIGNING }}
+        run: |
+          if [ -z "$AMBI_SIGNING" ]; then
+            echo "::warning::Secret AMBI_SIGNING fehlt. APK wird nur als Test signiert und NICHT veröffentlicht."
+            echo "SIGNED=0" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          pw=$(printf '%s\n' "$AMBI_SIGNING" | head -n 1 | tr -d '\r ')
+          echo "::add-mask::$pw"
+          printf '%s\n' "$AMBI_SIGNING" | tail -n +2 | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/ambi.p12"
+          {
+            echo "AMBI_KEYSTORE_FILE=$RUNNER_TEMP/ambi.p12"
+            echo "AMBI_KEYSTORE_PASSWORD=$pw"
+            echo "SIGNED=1"
+          } >> "$GITHUB_ENV"
+
+      - name: Version
+        run: |
+          v=$(node -p "require('./package.json').version")
+          {
+            echo "AMBI_VERSION_NAME=$v"
+            echo "AMBI_VERSION_CODE=${{ github.run_number }}"
+          } >> "$GITHUB_ENV"
+          echo "Version $v, Build ${{ github.run_number }}"
+
+      - name: APK bauen
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee gradle.log
+
+      - name: Fehler anzeigen
+        if: failure()
+        run: |
+          [ -f android/gradle.log ] || exit 0
+          msg=$( (grep -n -A12 -E "What went wrong|error:|FAILURE" android/gradle.log || tail -n 40 android/gradle.log) | head -c 3500)
+          msg=${msg//'%'/'%25'}; msg=${msg//$'\r'/}; msg=${msg//$'\n'/'%0A'}
+          echo "::error title=Gradle-Fehler::$msg"
+
+      - name: APK prüfen
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Ambi.apk
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$bt/apksigner" verify --print-certs Ambi.apk | tee certs.txt
+          ls -l Ambi.apk
+          echo "::notice title=APK::$(grep -m1 'SHA-256' certs.txt) · $(stat -c %s Ambi.apk) Bytes"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ambi-${{ env.AMBI_VERSION_NAME }}-build${{ github.run_number }}
+          path: Ambi.apk
+          retention-days: 30
+
+      - name: Release veröffentlichen
+        if: env.SIGNED == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=${{ github.run_number }}
+          msg=$(git log -1 --pretty=%s)
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            gh release create "android-$n" Ambi.apk --target "$GITHUB_SHA" --latest \
+              --title "Ambi App $AMBI_VERSION_NAME (Build $n)" \
+              --notes "$msg"$'\n\n'"Installieren: Ambi.apk auf dem Handy laden und antippen. Updates gehen über die alte App drüber."
+          else
+            gh release create "android-test-$n" Ambi.apk --target "$GITHUB_SHA" --prerelease \
+              --title "TEST Ambi App $AMBI_VERSION_NAME (Build $n, Zweig $GITHUB_REF_NAME)" \
+              --notes "Testversion aus dem Zweig $GITHUB_REF_NAME: $msg"
+          fi
