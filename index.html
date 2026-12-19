@@ -104,6 +104,9 @@
   .car .lt.f { fill: var(--c, #2a2f38); }
   .car .lt.lit { filter: drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 5px var(--c)); }
   .car .lt.fxon { filter: url(#carGlow); }
+  .bootcar { display: flex; gap: 14px; align-items: center; margin-top: 16px; }
+  .bootcar .car { width: 84px; flex: 0 0 auto; }
+  .bootcar .hint { margin: 0; }
   .car .lt.fxon, .car .lt.fxon * { transition: none; }
   .car .lt.anim { --c: #ff2a2a; animation: hue 3s linear infinite; }
   @keyframes hue {
@@ -441,6 +444,8 @@
         <div class="colorpick" id="reflowPickWrap"><input type="color" id="reflowColor" value="#ffffff"><span>Farbe des Rückflusses</span></div>
       </div>
 
+      <div class="bootcar"><div class="car" id="carBoot"></div>
+        <p class="hint">Vorschau ≈: Licht läuft von vorne nach hinten, beim Rückfluss wieder nach vorne. <span class="tag">UNGETESTET</span></p></div>
       <div class="preview mono" id="bootPreview"></div>
       <div class="row mt"><button id="btnBootSend" class="btn primary">An Controller senden</button></div>
       <p class="hint">Aus dem Menü „Werkseinstellung“ der Original-App (Fließeffekt). Dass das die Startanimation steuert, ist nur vermutet. <span class="tag">UNGETESTET</span></p>
@@ -495,7 +500,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 1.4 (19.12.2026)';
+const APP_VERSION = 'Ambi 1.5 (19.12.2026)';
 
 /* =====================================================================
    PROTOKOLL
@@ -855,7 +860,9 @@ const Fx = (() => {
     }
     return out;
   }
-  return { render };
+  // Farbe an einer Stelle x (0…1) einer Leiste
+  const at = (spec, t, x) => px(spec.type, spec.cols, t, spec.uniform ? 0.5 : x, spec.rev);
+  return { render, at, hue };
 })();
 
 const Preview = {
@@ -1626,33 +1633,47 @@ function setBrightness(v, stripOnly) {
 /* =====================================================================
    AUTO-GRAFIK (Draufsicht)
    ===================================================================== */
-// Lichtleiste am Armaturenbrett als einzelne Lichtpunkte, damit Laufeffekte sichtbar laufen
-const CAR_STRIP_N = 14;
-function carStripSegs() {
-  const P0 = [25, 87], P1 = [60, 75], P2 = [95, 87];
-  const at = u => [0, 1].map(k => (1 - u) * (1 - u) * P0[k] + 2 * (1 - u) * u * P1[k] + u * u * P2[k]);
+// Lichtleisten als einzelne Lichtpunkte, damit Laufeffekte sichtbar laufen.
+// Armaturenbrett + 4 Türleisten laufen synchron (alle Leisten zeigen dasselbe Muster).
+// data-x = Stelle in der eigenen Leiste (0…1), data-g = Stelle im Auto von vorne (0) nach hinten (1)
+function carPx(points, gOf) {
+  const n = points.length;
   let d = '';
-  for (let i = 0; i < CAR_STRIP_N; i++) {
-    const a = at((i + 0.18) / CAR_STRIP_N), b = at((i + 0.82) / CAR_STRIP_N);
-    d += `<path d="M${a[0].toFixed(1)} ${a[1].toFixed(1)} L${b[0].toFixed(1)} ${b[1].toFixed(1)}"/>`;
+  for (let i = 0; i < n; i++) {
+    const [a, b] = points[i], x = n > 1 ? i / (n - 1) : 0;
+    d += `<path data-x="${x.toFixed(3)}" data-g="${gOf(x).toFixed(3)}" d="M${a[0].toFixed(1)} ${a[1].toFixed(1)} L${b[0].toFixed(1)} ${b[1].toFixed(1)}"/>`;
   }
   return d;
 }
+function carStripSegs() {
+  const P0 = [25, 87], P1 = [60, 75], P2 = [95, 87], N = 14;
+  const at = u => [0, 1].map(k => (1 - u) * (1 - u) * P0[k] + 2 * (1 - u) * u * P1[k] + u * u * P2[k]);
+  const dash = [];
+  for (let i = 0; i < N; i++) dash.push([at((i + 0.18) / N), at((i + 0.82) / N)]);
+  const line = (x, y0, y1, n) => {
+    const pts = [], h = (y1 - y0) / n;
+    for (let i = 0; i < n; i++) pts.push([[x, y0 + h * (i + 0.2)], [x, y0 + h * (i + 0.8)]]);
+    return pts;
+  };
+  return carPx(dash, x => 0.3 * Math.abs(2 * x - 1))
+    + carPx(line(17, 96, 129, 6), x => 0.32 + 0.3 * x) + carPx(line(103, 96, 129, 6), x => 0.32 + 0.3 * x)
+    + carPx(line(17, 137, 167, 5), x => 0.66 + 0.34 * x) + carPx(line(103, 137, 167, 5), x => 0.66 + 0.34 * x);
+}
 function carSvg() {
   return `<svg viewBox="0 0 120 220" aria-hidden="true">
-    <defs><filter id="carGlow" x="-30%" y="-60%" width="160%" height="220%">
+    <defs><filter id="carGlow" x="-30%" y="-30%" width="160%" height="160%">
       <feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter></defs>
-    <rect x="14" y="6" width="92" height="208" rx="34" fill="#12151a" stroke="#262b33" stroke-width="2"/>
+    <rect x="12" y="6" width="96" height="208" rx="34" fill="#12151a" stroke="#262b33" stroke-width="2"/>
     <path d="M24 60 Q60 46 96 60 L90 78 Q60 68 30 78 Z" fill="#0b0d10" stroke="#262b33"/>
     <path d="M28 178 Q60 186 92 178 L96 194 Q60 204 24 194 Z" fill="#0b0d10" stroke="#262b33"/>
-    <rect x="29" y="102" width="25" height="28" rx="7" fill="#1a1e25"/>
-    <rect x="66" y="102" width="25" height="28" rx="7" fill="#1a1e25"/>
-    <rect x="29" y="146" width="62" height="26" rx="8" fill="#1a1e25"/>
-    <g class="lt s" data-z="strip" stroke-width="4" stroke-linecap="round">${carStripSegs()}</g>
-    <g class="lt f" data-z="16"><ellipse cx="41.5" cy="96" rx="10" ry="3.4"/><ellipse cx="78.5" cy="96" rx="10" ry="3.4"/></g>
-    <g class="lt s" data-z="32" stroke-width="3" stroke-linecap="round"><path d="M18 96 L18 128"/><path d="M18 138 L18 166"/><path d="M102 96 L102 128"/><path d="M102 138 L102 166"/></g>
-    <g class="lt f" data-z="64"><ellipse cx="41.5" cy="139" rx="10" ry="3.4"/><ellipse cx="78.5" cy="139" rx="10" ry="3.4"/></g>
+    <rect x="30" y="102" width="24" height="28" rx="7" fill="#1a1e25"/>
+    <rect x="66" y="102" width="24" height="28" rx="7" fill="#1a1e25"/>
+    <rect x="30" y="146" width="60" height="26" rx="8" fill="#1a1e25"/>
+    <g class="lt f" data-z="16"><ellipse cx="42" cy="96" rx="10" ry="3.4"/><ellipse cx="78" cy="96" rx="10" ry="3.4"/></g>
+    <g class="lt f" data-z="32"><ellipse cx="23" cy="114" rx="2.2" ry="6"/><ellipse cx="23" cy="152" rx="2.2" ry="6"/><ellipse cx="97" cy="114" rx="2.2" ry="6"/><ellipse cx="97" cy="152" rx="2.2" ry="6"/></g>
+    <g class="lt f" data-z="64"><ellipse cx="42" cy="139" rx="10" ry="3.4"/><ellipse cx="78" cy="139" rx="10" ry="3.4"/></g>
+    <g class="lt s" data-z="strip" stroke-width="3.6" stroke-linecap="round">${carStripSegs()}</g>
   </svg>`;
 }
 
@@ -1671,17 +1692,32 @@ const CarFx = {
     for (const [p, spec] of this.items) {
       if (!p.isConnected) { this.items.delete(p); continue; }
       if (p.closest('section') && p.closest('section').hidden) continue;
-      const kids = p.children, strip = p.dataset.z === 'strip';
-      const n = strip ? kids.length : 1;
-      const px = Fx.render({ type: spec.type, cols: spec.cols, rev: rev(spec), uniform: spec.uniform || !strip }, t, n);
-      for (let i = 0; i < kids.length; i++) {
-        const c = px[strip ? i : 0], lum = c[0] + c[1] + c[2];
-        const col = lum < 12 ? '#2a2f38' : `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
-        kids[i].style[p.classList.contains('s') ? 'stroke' : 'fill'] = col;
+      if (p.closest('details') && !p.closest('details').open) continue;
+      const kids = p.children, strip = p.dataset.z === 'strip', prop = p.classList.contains('s') ? 'stroke' : 'fill';
+      const sp = spec.boot ? null : { type: spec.type, cols: spec.cols, rev: rev(spec), uniform: spec.uniform || !strip };
+      const now = performance.now() / 1000;
+      for (const k of kids) {
+        const c = spec.boot ? bootPx(now, Number(k.dataset.g)) : Fx.at(sp, t, strip ? Number(k.dataset.x) : 0.5);
+        const lum = c[0] + c[1] + c[2];
+        k.style[prop] = lum < 12 ? '#2a2f38' : `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
       }
     }
   }
 };
+
+// Vorschau der Startanimation (≈, UNGETESTET): Startfarbe läuft von vorne nach hinten,
+// danach läuft die Rückfluss-Farbe (oder die gewählte Farbe) wieder nach vorne.
+function bootPx(now, g) {
+  const T = 4.6, t = now % T, F = 1.5, B = 1.5;          // vor, zurück, Pause
+  const flow = bootCfg.flowRainbow ? Fx.hue(g * 0.85) : hexToRgb(bootCfg.flowHex);
+  const back = bootCfg.reflow ? (bootCfg.reflowRainbow ? Fx.hue(1 - g * 0.85) : hexToRgb(bootCfg.reflowHex)) : hexToRgb(state.color || '#ffffff');
+  const soft = 0.08;
+  const edge = (head, pos) => Math.max(0, Math.min(1, (head - pos) / soft));
+  if (t < F) { const h = t / F * (1 + soft); return flow.map(v => v * edge(h, g)); }
+  if (t < F + B) { const h = (t - F) / B * (1 + soft), k = edge(h, 1 - g); return flow.map((v, i) => v + (back[i] - v) * k); }
+  const fade = Math.min(1, (T - t) / 0.4);
+  return back.map(v => v * fade);
+}
 
 // mode 'live': zeigt installierte Teile in den letzten Farben; 'setup': Auswahl
 function paintCar(box, mode, draft) {
@@ -2332,6 +2368,13 @@ function renderBootCfg() {
   $('bdClassic').checked = bootCfg.classic;
   $('reflowWrap').hidden = !bootCfg.reflow;
   $('bootPreview').textContent = 'Sendet:\n' + bootCmds().map(c => Proto.toHex(c[0])).join('\n');
+  const bc = $('carBoot');
+  if (!bc.firstChild) bc.innerHTML = carSvg();
+  for (const p of bc.querySelectorAll('.lt')) {
+    const strip = p.dataset.z === 'strip';
+    p.style.display = strip ? '' : 'none';
+    if (strip && !CarFx.items.has(p)) CarFx.start(p, { boot: true });
+  }
 }
 function saveBootCfg() { Store.set('bootCfg', bootCfg); renderBootCfg(); }
 
