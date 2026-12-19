@@ -1,0 +1,23 @@
+{
+  "appId": "io.github.treszone.ambi",
+  "appName": "Ambi",
+  "webDir": "www",
+  "backgroundColor": "#0b0d10",
+  "android": {
+    "backgroundColor": "#0b0d10"
+  },
+  "plugins": {
+    "BluetoothLe": {
+      "displayStrings": {
+        "scanning": "Suche Controller…",
+        "cancel": "Abbrechen",
+        "availableDevices": "Gefundene Geräte",
+        "noDeviceFound": "Kein Gerät gefunden"
+      }
+    },
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
