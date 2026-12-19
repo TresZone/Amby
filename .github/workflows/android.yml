@@ -68,12 +68,22 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "Version $v, Build ${{ github.run_number }}"
 
+      # Merkt sich heruntergeladene Gradle-Pakete zwischen den Läufen
+      - uses: gradle/actions/setup-gradle@v4
+
       - name: APK bauen
         working-directory: android
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee gradle.log
+          # Bis zu 3 Versuche: Maven Central / Google-Maven liefern ab und zu kurz nichts aus
+          for i in 1 2 3; do
+            if ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee gradle.log; then exit 0; fi
+            if ! grep -qE "Could not (resolve|GET|HEAD|download)|Connection (reset|refused|timed out)|Read timed out|status code 5[0-9][0-9]|status code 429" gradle.log; then exit 1; fi
+            echo "::warning::Download-Fehler bei Versuch $i, warte und versuche es nochmal"
+            sleep $((i * 30))
+          done
+          exit 1
 
       - name: Fehler anzeigen
         if: failure()
