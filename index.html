@@ -109,9 +109,38 @@
     to   { filter: drop-shadow(0 0 3px var(--c)) hue-rotate(360deg); }
   }
 
+  /* Startlogo: Lichtleiste „fließt“ an wie beim Einschalten der Zündung */
+  #splash { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 6px; transition: opacity .35s ease;
+    animation: splashAuto .35s ease 3.5s forwards; }
+  #splash.out { opacity: 0; pointer-events: none; }
+  #splash svg { width: min(64vw, 280px); height: auto; overflow: visible; }
+  #splash .base { stroke: #1d2128; }
+  #splash .glow { filter: blur(7px); opacity: 0; stroke-dasharray: 100 100; stroke-dashoffset: 100;
+    animation: spFlow .95s cubic-bezier(.45,.05,.3,1) .15s forwards, spGlow 1.6s ease-out .15s forwards; }
+  #splash .fill, #splash .core { stroke-dasharray: 100 100; stroke-dashoffset: 100;
+    animation: spFlow .95s cubic-bezier(.45,.05,.3,1) .15s forwards; }
+  #splash .core { opacity: .85; }
+  #splash .shine { stroke-dasharray: 9 200; stroke-dashoffset: 9; opacity: 0;
+    animation: spShine .65s ease-in-out 1s forwards; }
+  #splash .name { font-size: 30px; font-weight: 700; letter-spacing: .32em; margin-left: .32em; color: var(--text);
+    opacity: 0; transform: translateY(6px); animation: spName .6s ease-out .55s forwards; }
+  @keyframes spFlow { to { stroke-dashoffset: 0; } }
+  @keyframes spGlow { 40% { opacity: .9; } 100% { opacity: .55; } }
+  @keyframes spShine { 0% { opacity: 1; } 90% { opacity: 1; } 100% { stroke-dashoffset: -100; opacity: 0; } }
+  @keyframes spName { to { opacity: 1; transform: none; } }
+  @keyframes splashAuto { to { opacity: 0; visibility: hidden; } }
+  @media (prefers-reduced-motion: reduce) {
+    #splash .glow, #splash .fill, #splash .core, #splash .name { animation-duration: .01s; animation-delay: 0s; }
+    #splash .shine { display: none; }
+  }
+
   /* Farbrad */
-  .wheelwrap { position: relative; width: min(100%, 300px); aspect-ratio: 1; margin: 4px auto 0; touch-action: none; }
-  #wheel { width: 100%; height: 100%; border-radius: 50%; display: block; touch-action: none; }
+  .wheelwrap { position: relative; width: min(100%, 300px); aspect-ratio: 1; margin: 4px auto 0; touch-action: pan-y; }
+  #wheel { width: 100%; height: 100%; border-radius: 50%; display: block; touch-action: pan-y; transition: transform .15s; }
+  .wheelwrap.drag #wheel { transform: scale(1.02); }
+  .wheelwrap.drag #wheelMark { width: 40px; height: 40px; margin: -20px 0 0 -20px; }
+  .wheelhint { text-align: center; margin: 8px 0 0; }
   #wheelMark { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
     border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.6); pointer-events: none; }
   .swatches { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 14px; }
@@ -217,6 +246,23 @@
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <svg viewBox="0 0 200 110" fill="none" stroke-linecap="round">
+    <defs>
+      <linearGradient id="spGrad" x1="26" y1="0" x2="174" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#ff1f4b"/><stop offset=".2" stop-color="#ff2bd6"/>
+        <stop offset=".4" stop-color="#5b3cff"/><stop offset=".55" stop-color="#22d3ff"/>
+        <stop offset=".78" stop-color="#2bff6a"/><stop offset="1" stop-color="#ffe600"/>
+      </linearGradient>
+    </defs>
+    <path class="base" d="M26 92 A76 76 0 0 1 174 92" stroke-width="6"/>
+    <path class="glow" d="M26 92 A76 76 0 0 1 174 92" pathLength="100" stroke="url(#spGrad)" stroke-width="16"/>
+    <path class="fill" d="M26 92 A76 76 0 0 1 174 92" pathLength="100" stroke="url(#spGrad)" stroke-width="6"/>
+    <path class="core" d="M26 92 A76 76 0 0 1 174 92" pathLength="100" stroke="#fff" stroke-width="2"/>
+    <path class="shine" d="M26 92 A76 76 0 0 1 174 92" pathLength="100" stroke="#fff" stroke-width="5"/>
+  </svg>
+  <div class="name">AMBI</div>
+</div>
 
 <header class="top">
   <div class="logo"><i></i>Ambi</div>
@@ -245,7 +291,8 @@
 
     <div class="card">
       <h2>Farbe</h2>
-      <div class="wheelwrap"><canvas id="wheel"></canvas><div id="wheelMark"></div></div>
+      <div class="wheelwrap" id="wheelWrap"><canvas id="wheel"></canvas><div id="wheelMark"></div></div>
+      <p class="hint wheelhint">Tippen = Farbe · Knopf ziehen oder halten = schieben</p>
       <div class="swatches" id="swatches"></div>
       <div class="curline"><i class="dot" id="curDot"></i><span id="curText"></span>
         <button id="btnColorFav" class="btn small">☆ Merken</button></div>
@@ -442,7 +489,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 1.2 (19.12.2026)';
+const APP_VERSION = 'Ambi 1.3 (19.12.2026)';
 
 /* =====================================================================
    PROTOKOLL
@@ -1804,15 +1851,34 @@ function pickColor(hex, fromWheel) {
 }
 
 const Wheel = {
-  cv: null, mark: null, size: 0, h: 0, s: 1, down: false,
+  cv: null, mark: null, size: 0, h: 0, s: 1,
+  // Damit Scrollen über das Rad die Farbe nicht verstellt:
+  //  - Wischen über das Rad scrollt die Seite (keine Farbänderung)
+  //  - kurz tippen = Farbe an dieser Stelle
+  //  - am Knopf anfassen oder 0,3 s gedrückt halten = Farbe schieben (Seite scrollt dann nicht)
+  mode: '', sx: 0, sy: 0, last: null, holdT: null, HOLD_MS: 300, SLOP: 10, KNOB_R: 34,
   init() {
     this.cv = $('wheel'); this.mark = $('wheelMark');
-    const c = this.cv;
-    c.addEventListener('pointerdown', e => { this.down = true; try { c.setPointerCapture(e.pointerId); } catch (_) {} this.pick(e); });
-    c.addEventListener('pointermove', e => { if (this.down) this.pick(e); });
-    const up = () => { this.down = false; };
-    c.addEventListener('pointerup', up);
-    c.addEventListener('pointercancel', up);
+    const c = this.cv, wrap = $('wheelWrap');
+    c.addEventListener('pointerdown', e => {
+      this.sx = e.clientX; this.sy = e.clientY; this.last = { clientX: e.clientX, clientY: e.clientY };
+      if (e.pointerType === 'mouse' || this.onKnob(e)) { this.startDrag(e, e.pointerType === 'mouse'); return; }
+      this.mode = 'wait';
+      clearTimeout(this.holdT);
+      this.holdT = setTimeout(() => { if (this.mode === 'wait') { buzz(); this.startDrag(this.last, true); } }, this.HOLD_MS);
+    });
+    c.addEventListener('pointermove', e => {
+      this.last = { clientX: e.clientX, clientY: e.clientY };
+      if (this.mode === 'drag') { this.pick(e); return; }
+      if (this.mode === 'wait' && Math.hypot(e.clientX - this.sx, e.clientY - this.sy) > this.SLOP) this.end('scroll');
+    });
+    c.addEventListener('pointerup', e => {
+      if (this.mode === 'wait') this.pick(e); // kurzer Tipp
+      this.end('');
+    });
+    c.addEventListener('pointercancel', () => this.end(''));
+    // Beim Schieben das Scrollen der Seite verhindern (nicht passiv, sonst wirkt preventDefault nicht)
+    wrap.addEventListener('touchmove', e => { if (this.mode === 'drag' && e.cancelable) e.preventDefault(); }, { passive: false });
     if ('ResizeObserver' in window) new ResizeObserver(() => this.draw()).observe(c);
     window.addEventListener('resize', () => this.draw());
     this.setHex(state.color);
@@ -1851,6 +1917,21 @@ const Wheel = {
     }
     this.h = h; this.s = mx ? dd / mx : 0;
     this.place();
+  },
+  onKnob(e) {
+    const m = this.mark.getBoundingClientRect();
+    return Math.hypot(e.clientX - (m.left + m.width / 2), e.clientY - (m.top + m.height / 2)) <= this.KNOB_R;
+  },
+  startDrag(e, pickNow) {
+    clearTimeout(this.holdT);
+    this.mode = 'drag';
+    $('wheelWrap').classList.add('drag');
+    if (pickNow) this.pick(e);
+  },
+  end(mode) {
+    clearTimeout(this.holdT);
+    this.mode = mode;
+    $('wheelWrap').classList.remove('drag');
   },
   pick(e) {
     const rect = this.cv.getBoundingClientRect();
@@ -2434,6 +2515,18 @@ function renderAll() {
   renderInstall();
 }
 
+// Startlogo: mindestens bis die Lichtleiste einmal durchgelaufen ist, Tipp überspringt.
+// Falls etwas hängt, blendet CSS es nach 3,5 s sowieso aus.
+function hideSplash() {
+  const s = $('splash');
+  if (!s) return;
+  let gone = false;
+  const go = () => { if (gone) return; gone = true; s.classList.add('out'); setTimeout(() => s.remove(), 400); };
+  s.onclick = go;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(go, Math.max(0, (reduce ? 500 : 1700) - performance.now()));
+}
+
 function init() {
   // Fehler, die sonst still verschwinden, ins Log
   window.addEventListener('unhandledrejection', ev => log('ERR', 'Unbehandelt: ' + errText(ev.reason)));
@@ -2577,6 +2670,7 @@ function init() {
   // Erster Start: erst einrichten, danach baut finishSetup() die Oberfläche
   if (config) renderAll();
   else { renderConn(); openSetup(); }
+  hideSplash();
 
   // Schon erlaubtes Gerät merken, damit „Verbinden“ ohne Auswahlfenster geht
   if (BLE.supported()) {
