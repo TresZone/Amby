@@ -500,7 +500,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 1.5 (19.12.2026)';
+const APP_VERSION = 'Ambi 1.6 (19.12.2026)';
 
 /* =====================================================================
    PROTOKOLL
@@ -1454,11 +1454,13 @@ const Queue = {
 const ZBITS = [0x10, 0x20, 0x40];
 const SETUP_ITEMS = [
   { key: 'strip', title: 'Lichtleiste', def: 'Leiste', tag: 'Sinfonie',
-    sub: 'Digitale LED-Leisten mit Laufeffekten, z. B. am Armaturenbrett. Alle Leisten laufen gemeinsam.' },
+    sub: 'Digitale LED-Leiste mit Laufeffekten am Armaturenbrett (Haupt-Controller).' },
+  { key: 'doors', title: 'Türleisten', def: 'Türleisten', tag: 'Sinfonie · Zusatz', noName: true,
+    sub: 'Digitale Leisten in den Türen an den Zusatz-Controllern. Laufen synchron mit der Lichtleiste.' },
   { key: 0x10, title: 'Fußraum / Mitte', def: 'Fußraum', tag: 'RGB · Zone 1',
     sub: 'Einfarbige RGB-LEDs am Haupt-Controller.' },
   { key: 0x20, title: 'Türen', def: 'Türen', tag: 'RGB · Zone 2',
-    sub: 'Einfarbige RGB-LEDs in den Türen (Zusatz-Controller nötig).' },
+    sub: 'Einfarbiges RGB-Türlicht (Zusatz-Controller nötig).' },
   { key: 0x40, title: 'Hinten', def: 'Hinten', tag: 'RGB · Zone 3',
     sub: 'Einfarbige RGB-LEDs hinten (Zusatz-Controller nötig).' }
 ];
@@ -1467,7 +1469,7 @@ function normConfig(c) {
   if (!c || typeof c !== 'object') return null;
   const zones = Array.isArray(c.zones) ? c.zones.map(Number).filter(z => ZBITS.indexOf(z) >= 0) : [];
   const names = Object.assign({}, c.names || {});
-  return { strip: !!c.strip, zones, names };
+  return { strip: !!c.strip, doors: !!c.doors && !!c.strip, zones, names };
 }
 
 let config = normConfig(Store.get('config', null));
@@ -1655,11 +1657,14 @@ function carStripSegs() {
     for (let i = 0; i < n; i++) pts.push([[x, y0 + h * (i + 0.2)], [x, y0 + h * (i + 0.8)]]);
     return pts;
   };
-  return carPx(dash, x => 0.3 * Math.abs(2 * x - 1))
-    + carPx(line(17, 96, 129, 6), x => 0.32 + 0.3 * x) + carPx(line(103, 96, 129, 6), x => 0.32 + 0.3 * x)
-    + carPx(line(17, 137, 167, 5), x => 0.66 + 0.34 * x) + carPx(line(103, 137, 167, 5), x => 0.66 + 0.34 * x);
+  return {
+    dash: carPx(dash, x => 0.3 * Math.abs(2 * x - 1)),
+    doors: carPx(line(17, 96, 129, 6), x => 0.32 + 0.3 * x) + carPx(line(103, 96, 129, 6), x => 0.32 + 0.3 * x)
+      + carPx(line(17, 137, 167, 5), x => 0.66 + 0.34 * x) + carPx(line(103, 137, 167, 5), x => 0.66 + 0.34 * x)
+  };
 }
 function carSvg() {
+  const seg = carStripSegs();
   return `<svg viewBox="0 0 120 220" aria-hidden="true">
     <defs><filter id="carGlow" x="-30%" y="-30%" width="160%" height="160%">
       <feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
@@ -1673,7 +1678,8 @@ function carSvg() {
     <g class="lt f" data-z="16"><ellipse cx="42" cy="96" rx="10" ry="3.4"/><ellipse cx="78" cy="96" rx="10" ry="3.4"/></g>
     <g class="lt f" data-z="32"><ellipse cx="23" cy="114" rx="2.2" ry="6"/><ellipse cx="23" cy="152" rx="2.2" ry="6"/><ellipse cx="97" cy="114" rx="2.2" ry="6"/><ellipse cx="97" cy="152" rx="2.2" ry="6"/></g>
     <g class="lt f" data-z="64"><ellipse cx="42" cy="139" rx="10" ry="3.4"/><ellipse cx="78" cy="139" rx="10" ry="3.4"/></g>
-    <g class="lt s" data-z="strip" stroke-width="3.6" stroke-linecap="round">${carStripSegs()}</g>
+    <g class="lt s" data-z="strip" stroke-width="3.6" stroke-linecap="round">${seg.dash}</g>
+    <g class="lt s" data-z="strip" data-part="doors" stroke-width="3.6" stroke-linecap="round">${seg.doors}</g>
   </svg>`;
 }
 
@@ -1726,13 +1732,14 @@ function paintCar(box, mode, draft) {
     CarFx.stop(p);
     p.classList.remove('lit', 'anim');
     p.style.removeProperty('--c');
+    const doors = p.dataset.part === 'doors';
     if (mode === 'setup') {
-      const on = z === 'strip' ? draft.strip : draft.zones.indexOf(z) >= 0;
+      const on = doors ? !!draft.doors : z === 'strip' ? draft.strip : draft.zones.indexOf(z) >= 0;
       p.style.display = '';
       if (on) { p.style.setProperty('--c', '#4f8cff'); p.classList.add('lit'); }
       continue;
     }
-    const installed = z === 'strip' ? config.strip : config.zones.indexOf(z) >= 0;
+    const installed = doors ? config.strip && config.doors : z === 'strip' ? config.strip : config.zones.indexOf(z) >= 0;
     p.style.display = installed ? '' : 'none';
     if (!installed) continue;
     const a = z === 'strip' ? state.last.strip : state.last.z[z];
@@ -2277,7 +2284,7 @@ function renderSetup() {
   const box = $('setupOpts');
   box.textContent = '';
   for (const it of SETUP_ITEMS) {
-    const on = it.key === 'strip' ? draft.strip : draft.zones.indexOf(it.key) >= 0;
+    const on = it.key === 'strip' ? draft.strip : it.key === 'doors' ? !!draft.doors : draft.zones.indexOf(it.key) >= 0;
     const card = el('div', 'opt' + (on ? ' on' : ''));
     const t = el('div', 't');
     t.appendChild(el('span', 'box', on ? '✓' : ''));
@@ -2285,7 +2292,7 @@ function renderSetup() {
     t.appendChild(el('span', 'tag', it.tag));
     card.appendChild(t);
     card.appendChild(el('div', 's', it.sub));
-    if (on) {
+    if (on && !it.noName) {
       const nm = el('div', 'nm');
       const inp = el('input');
       inp.type = 'text';
@@ -2299,7 +2306,9 @@ function renderSetup() {
     }
     card.onclick = () => {
       buzz();
-      if (it.key === 'strip') draft.strip = !draft.strip;
+      // Türleisten hängen an der Lichtleiste: an = Leiste auch an, Leiste aus = Türleisten aus
+      if (it.key === 'strip') { draft.strip = !draft.strip; if (!draft.strip) draft.doors = false; }
+      else if (it.key === 'doors') { draft.doors = !draft.doors; if (draft.doors) draft.strip = true; }
       else {
         const i = draft.zones.indexOf(it.key);
         if (i >= 0) draft.zones.splice(i, 1); else draft.zones.push(it.key);
@@ -2325,6 +2334,7 @@ function finishSetup() {
 function cfgSummary() {
   const p = [];
   if (config.strip) p.push(nameOf('strip'));
+  if (config.doors) p.push('Türleisten');
   for (const z of config.zones) p.push(nameOf(z));
   return 'Verbaut: ' + p.join(', ');
 }
@@ -2371,7 +2381,7 @@ function renderBootCfg() {
   const bc = $('carBoot');
   if (!bc.firstChild) bc.innerHTML = carSvg();
   for (const p of bc.querySelectorAll('.lt')) {
-    const strip = p.dataset.z === 'strip';
+    const strip = p.dataset.z === 'strip' && (p.dataset.part !== 'doors' || !!(config && config.doors));
     p.style.display = strip ? '' : 'none';
     if (strip && !CarFx.items.has(p)) CarFx.start(p, { boot: true });
   }
@@ -2604,6 +2614,7 @@ function renderAll() {
   showSeg(state.seg);
   showTab(state.tab);
   $('cfgText').textContent = cfgSummary();
+  renderBootCfg();
   renderConn();
   renderInstall();
 }
