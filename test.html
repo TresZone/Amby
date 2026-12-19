@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Ambi Test (alt)</title>
+<style>
+  :root {
+    --bg: #0b0d10;
+    --card: #15181d;
+    --card2: #1d2128;
+    --text: #e8eaed;
+    --muted: #8a919c;
+    --accent: #4f8cff;
+    --ok: #2ecc71;
+    --warn: #f1c40f;
+    --err: #ff5c5c;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
+  body { padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 4px 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  h2 { font-size: 15px; margin: 0 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  section, details { background: var(--card); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+  summary { font-size: 15px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; cursor: pointer; }
+  details[open] summary { margin-bottom: 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 0; }
+  button {
+    min-height: 52px; border: 0; border-radius: 12px; background: var(--card2); color: var(--text);
+    font-size: 16px; font-weight: 600; padding: 0 14px; cursor: pointer;
+  }
+  button:active { filter: brightness(1.3); }
+  button:disabled { opacity: .35; }
+  button.primary { background: var(--accent); color: #fff; }
+  button.on { background: var(--accent); color: #fff; }
+  button.small { min-height: 40px; font-size: 14px; flex: 0 0 auto; }
+  .status { font-size: 13px; padding: 6px 10px; border-radius: 99px; background: var(--card2); color: var(--muted); white-space: nowrap; }
+  .status.connected { background: rgba(46,204,113,.15); color: var(--ok); }
+  .status.busy { background: rgba(241,196,15,.15); color: var(--warn); }
+  .status.error { background: rgba(255,92,92,.15); color: var(--err); }
+  label.check { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--muted); font-size: 15px; }
+  label.check input { width: 22px; height: 22px; flex-shrink: 0; }
+  .colorwrap { display: flex; gap: 10px; align-items: stretch; }
+  input[type=color] { width: 90px; min-height: 90px; border: 0; padding: 0; background: none; border-radius: 12px; }
+  input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type=color]::-webkit-color-swatch { border: 0; border-radius: 12px; }
+  .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; flex: 1; }
+  .swatch { min-height: 41px; border-radius: 10px; padding: 0; }
+  .preview { white-space: pre-wrap; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: var(--muted); margin-top: 10px; word-break: break-all; }
+  input[type=range] { width: 100%; height: 40px; accent-color: var(--accent); }
+  .val { float: right; color: var(--text); text-transform: none; }
+  .favs { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin-top: 10px; }
+  .fav { min-height: 64px; border-radius: 12px; position: relative; font-size: 12px; font-weight: 700;
+    color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; padding: 0; }
+  .favs.deleting .fav { outline: 2px dashed var(--err); outline-offset: -2px; }
+  .favs.deleting .fav::after { content: "✕"; position: absolute; top: 4px; right: 6px; font-size: 14px; }
+  .empty { color: var(--muted); font-size: 14px; }
+  input[type=text], input[type=number] {
+    width: 100%; min-height: 52px; border-radius: 12px; border: 1px solid #2a2f38; background: var(--bg);
+    color: var(--text); font-size: 16px; padding: 0 12px; font-family: ui-monospace, Menlo, Consolas, monospace;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chips button { min-height: 36px; font-size: 13px; font-weight: 500; padding: 0 10px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .tag { display: inline-block; font-size: 11px; color: var(--warn); border: 1px solid var(--warn); border-radius: 6px; padding: 0 5px; margin-left: 6px; vertical-align: middle; text-transform: none; letter-spacing: 0; }
+  #log {
+    background: #000; border-radius: 10px; padding: 8px; height: 280px; overflow-y: auto; margin-top: 10px;
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-all;
+  }
+  #log .TX { color: #7ee787; }
+  #log .RX { color: #79c0ff; }
+  #log .ERR { color: var(--err); }
+  #log .INFO { color: #8b949e; }
+  .mt { margin-top: 10px; }
+  #noBt { display: none; background: rgba(255,92,92,.15); color: var(--err); }
+</style>
+</head>
+<body>
+
+<h1>Ambi Test <span id="status" class="status">Getrennt</span></h1>
+
+<section id="noBt"></section>
+
+<!-- Verbindung -->
+<section>
+  <div class="row">
+    <button id="btnConnect" class="primary">Verbinden</button>
+    <button id="btnReconnect" disabled>Neu verbinden</button>
+    <button id="btnDisconnect" disabled>Trennen</button>
+  </div>
+  <label class="check"><input type="checkbox" id="optAllDevices"> alle Geräte anzeigen</label>
+  <label class="check"><input type="checkbox" id="optHandshake"> Handshake nach dem Verbinden senden <span class="tag">UNGETESTET</span></label>
+</section>
+
+<!-- Ein / Aus -->
+<section>
+  <h2>Licht</h2>
+  <div class="row">
+    <button id="btnOn">An</button>
+    <button id="btnOff">Aus</button>
+  </div>
+</section>
+
+<!-- Zonen -->
+<section>
+  <h2>Zonen</h2>
+  <div id="zones">
+    <div class="row">
+      <button data-zone="alle">Alle</button>
+      <button data-zone="leiste">Leiste</button>
+    </div>
+    <div class="row mt">
+      <button data-zone="mitte">Mitte</button>
+      <button data-zone="tueren">Türen</button>
+      <button data-zone="hinten">Hinten</button>
+    </div>
+  </div>
+  <p class="hint">Leiste = digitale LEDs (7E). Mitte/Türen/Hinten = RGB-LEDs (8E). Alle = beides.</p>
+</section>
+
+<!-- Farbe -->
+<section>
+  <h2>Farbe</h2>
+  <div class="colorwrap">
+    <input type="color" id="color" value="#ff0000">
+    <div class="swatches" id="swatches"></div>
+  </div>
+  <div class="row mt">
+    <button id="btnSendColor" class="primary">Farbe senden</button>
+  </div>
+  <div class="preview" id="colorPreview"></div>
+</section>
+
+<!-- Helligkeit -->
+<section>
+  <h2>Helligkeit <span class="val" id="briVal">100</span></h2>
+  <input type="range" id="brightness" min="0" max="100" step="1" value="100">
+  <p class="hint">Leiste (7E) bestätigt. Fußraum/RGB (8E) <span class="tag">UNGETESTET</span></p>
+</section>
+
+<!-- Favoriten -->
+<section>
+  <h2>Favoriten</h2>
+  <div class="row">
+    <button id="btnFavAdd">+ Speichern</button>
+    <button id="btnFavDelete" class="small">Löschen</button>
+  </div>
+  <div class="favs" id="favs"></div>
+</section>
+
+<!-- Weitere Befehle -->
+<details>
+  <summary>Weitere Befehle <span class="tag">UNGETESTET</span></summary>
+  <h2>Effekt (Byte vv, hex)</h2>
+  <div class="row">
+    <input type="text" id="effectVal" placeholder="z. B. 25" maxlength="2" autocomplete="off" autocapitalize="characters">
+    <button id="btnEffect" class="small">Senden</button>
+  </div>
+  <h2 class="mt">Tempo <span class="val" id="speedVal">50</span></h2>
+  <input type="range" id="speed" min="0" max="100" step="1" value="50">
+  <p class="hint">Wertebereich 0–100 ist angenommen, nicht bestätigt.</p>
+  <h2 class="mt">Mikrofon</h2>
+  <div class="row">
+    <button id="btnMicOn">Mikro an</button>
+    <button id="btnMicOff">Mikro aus</button>
+  </div>
+  <h2 class="mt">Handshake</h2>
+  <div class="row">
+    <button id="btnHandshake">Handshake senden</button>
+  </div>
+</details>
+
+<!-- Debug -->
+<section>
+  <h2>Debug</h2>
+  <div class="row">
+    <input type="text" id="hexIn" placeholder="7E 07 05 03 FF 00 00 10 EF" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  </div>
+  <div class="row mt">
+    <button id="btnHexSend" class="primary">Hex senden</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="log"></div>
+  <div class="row mt">
+    <button id="btnLogCopy" class="small">Log kopieren</button>
+    <button id="btnLogClear" class="small">Log leeren</button>
+  </div>
+</section>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   PROTOKOLL
+   Nur Byte-Arrays bauen, keine Oberfläche, kein Bluetooth.
+   Alle Befehle stammen aus dem Projektwissen. Was am 18.12.2026 am Auto
+   funktioniert hat, steht als BESTÄTIGT da, alles andere als UNGETESTET.
+   Der Controller hat zwei Kanäle:
+     7E = Sinfonie = digitale LED-Leiste (Laufeffekte), keine Zonen
+     8E = Bunt     = normale RGB-LEDs (Fußraum …), mit Zonenmaske
+   ===================================================================== */
+const Proto = (() => {
+  const byte = v => Math.max(0, Math.min(255, Math.round(Number(v) || 0)));
+
+  const ZONE = { MITTE: 0x10, TUEREN: 0x20, HINTEN: 0x40 };
+
+  return {
+    ZONE,
+
+    // Farbe Sinfonie-Kanal (digitale Leiste): 7E 07 05 03 RR GG BB 10 EF
+    // BESTÄTIGT 18.12.2026: ändert nur die digitale Leiste, nicht den Fußraum
+    color(r, g, b) {
+      return [0x7E, 0x07, 0x05, 0x03, byte(r), byte(g), byte(b), 0x10, 0xEF];
+    },
+
+    // Farbe pro Zone: 8E 07 05 03 RR GG BB 10 MM
+    // MM: 10 = Mitte, 20 = Türen, 40 = hinten, per ODER kombinierbar, alle = 70
+    // BESTÄTIGT 18.12.2026 für 10, 30 und 70 (Fußraum). 20 und 40 allein:
+    // keine Reaktion, vermutlich weil die Zusatz-Steuergeräte noch fehlen.
+    zoneColor(r, g, b, mask) {
+      return [0x8E, 0x07, 0x05, 0x03, byte(r), byte(g), byte(b), 0x10, byte(mask) & 0x70];
+    },
+
+    // An:  7E 07 04 FF 00 01 02 01 EF
+    // Aus: 7E 07 04 00 00 00 02 01 EF
+    // BESTÄTIGT 18.12.2026: schaltet alles (Leiste und Fußraum)
+    power(on) {
+      return on
+        ? [0x7E, 0x07, 0x04, 0xFF, 0x00, 0x01, 0x02, 0x01, 0xEF]
+        : [0x7E, 0x07, 0x04, 0x00, 0x00, 0x00, 0x02, 0x01, 0xEF];
+    },
+
+    // Helligkeit: 7E 04 01 ii 01 FF 02 01 EF
+    // BESTÄTIGT 18.12.2026: dimmt NUR die Leiste (Sinfonie), Werte 0–100 getestet.
+    // Der Fußraum (Bunt) bleibt dabei gleich hell.
+    brightness(x) {
+      return [0x7E, 0x04, 0x01, byte(x), 0x01, 0xFF, 0x02, 0x01, 0xEF];
+    },
+
+    // Helligkeit Bunt-Kanal (RGB-LEDs, mit Zonen): 8E 07 01 ii 00 FF 02 01 MM
+    // UNGETESTET (Quelle: dekompilierte Magic CarLight 1.9.28, App-Bereich 2–100)
+    zoneBrightness(x, mask) {
+      return [0x8E, 0x07, 0x01, byte(x), 0x00, 0xFF, 0x02, 0x01, byte(mask) & 0x70];
+    },
+
+    // Effekt: 7E 07 03 vv 06 FF FF 00 EF
+    // UNGETESTET (MELK-OF21). Effekt-IDs der Sinfonie-Modi noch unbekannt.
+    effect(v) {
+      return [0x7E, 0x07, 0x03, byte(v), 0x06, 0xFF, 0xFF, 0x00, 0xEF];
+    },
+
+    // Tempo: 7E 07 02 vv 00 00 00 00 EF
+    // UNGETESTET (MELK-OF21). Wertebereich unbekannt.
+    speed(v) {
+      return [0x7E, 0x07, 0x02, byte(v), 0x00, 0x00, 0x00, 0x00, 0xEF];
+    },
+
+    // Mikro: 7E 04 07 01/00 FF FF FF 00 EF
+    // UNGETESTET (MELK-OF21)
+    mic(on) {
+      return [0x7E, 0x04, 0x07, on ? 0x01 : 0x00, 0xFF, 0xFF, 0xFF, 0x00, 0xEF];
+    },
+
+    // Evtl. Handshake Teil 1: 7E 06 83 hh mm ss dow 00 EF
+    // UNGETESTET. Annahme: Zeit als normale Binärwerte, Wochentag Mo=1 … So=7.
+    // Ob das so stimmt, ist nicht bekannt.
+    handshakeTime(date = new Date()) {
+      const dow = date.getDay() === 0 ? 7 : date.getDay();
+      return [0x7E, 0x06, 0x83, date.getHours(), date.getMinutes(), date.getSeconds(), dow, 0x00, 0xEF];
+    },
+
+    // Evtl. Handshake Teil 2: 7E 07 37 FF FF FF 00 FF EF
+    // UNGETESTET
+    handshakeConfirm() {
+      return [0x7E, 0x07, 0x37, 0xFF, 0xFF, 0xFF, 0x00, 0xFF, 0xEF];
+    },
+
+    // "7E 07 05..." / "0x7E,0x07" / "7E0705" -> [0x7E, 0x07, 0x05]
+    parseHex(str) {
+      const tokens = String(str).trim().split(/[\s,;:\-]+/).filter(Boolean);
+      let joined = '';
+      for (let t of tokens) {
+        t = t.replace(/^0x/i, '');
+        if (!/^[0-9a-f]+$/i.test(t)) throw new Error('Ungültiges Zeichen in "' + t + '"');
+        if (t.length === 1) t = '0' + t;
+        if (t.length % 2) throw new Error('Ungerade Anzahl Hex-Ziffern in "' + t + '"');
+        joined += t;
+      }
+      if (!joined) throw new Error('Keine Bytes eingegeben');
+      const out = [];
+      for (let i = 0; i < joined.length; i += 2) out.push(parseInt(joined.substr(i, 2), 16));
+      return out;
+    },
+
+    toHex(bytes) {
+      return Array.from(bytes, x => x.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+    }
+  };
+})();
+
+
+/* =====================================================================
+   HILFSFUNKTIONEN
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function withTimeout(promise, ms, what) {
+  let t;
+  return Promise.race([
+    promise,
+    new Promise((_, rej) => { t = setTimeout(() => rej(new Error(what + ': Zeitüberschreitung')), ms); })
+  ]).finally(() => clearTimeout(t));
+}
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+// localStorage, alle Zugriffe abgesichert
+const Store = {
+  get(key, fallback) {
+    try {
+      const v = localStorage.getItem('ambi.' + key);
+      return v === null ? fallback : JSON.parse(v);
+    } catch (e) { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem('ambi.' + key, JSON.stringify(value)); } catch (e) { /* voll oder gesperrt */ }
+  }
+};
+
+
+/* =====================================================================
+   LOG
+   ===================================================================== */
+const Log = {
+  lines: [],
+  max: 500,
+  stamp() {
+    const d = new Date();
+    const p = (n, l = 2) => String(n).padStart(l, '0');
+    return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
+  },
+  add(type, text) {
+    const line = `${this.stamp()} ${type.padEnd(4)} ${text}`;
+    this.lines.push(line);
+    const el = $('log');
+    const div = document.createElement('div');
+    div.className = type;
+    div.textContent = line;
+    el.appendChild(div);
+    while (this.lines.length > this.max) { this.lines.shift(); el.firstChild && el.removeChild(el.firstChild); }
+    el.scrollTop = el.scrollHeight;
+  },
+  clear() { this.lines = []; $('log').textContent = ''; }
+};
+const log = (type, text) => Log.add(type, text);
+
+
+/* =====================================================================
+   BLUETOOTH
+   ===================================================================== */
+// Volle 128-bit-UUIDs als Text (klein geschrieben). Bluefy lehnt kurze
+// Zahlen wie 0xfff0 offenbar ab, Chrome nimmt beides.
+const SERVICE     = '0000fff0-0000-1000-8000-00805f9b34fb';
+const CHAR_WRITE  = '0000fff3-0000-1000-8000-00805f9b34fb';
+const CHAR_NOTIFY = '0000fff4-0000-1000-8000-00805f9b34fb';
+
+// Timing aus dem Projektwissen (Metrolist)
+const DELAY_BEFORE_DISCOVERY = 400;
+const DELAY_BEFORE_FIRST_CMD = 150;
+const GAP_MS = 60;
+const MAX_RETRIES = 3;
+
+const BLE = {
+  device: null,
+  writeChar: null,
+  notifyChar: null,
+  ready: false,
+  busy: false,
+  manualDisconnect: false,
+  hasConnectedBefore: false,
+  noOptionalServices: false,
+
+  supported() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); },
+
+  isConnected() {
+    return this.ready && !!this.writeChar && !!this.device && this.device.gatt.connected;
+  },
+
+  // Nur aus einem Button-Klick aufrufen (Browser-Vorgabe).
+  // 1. Versuch mit optionalServices. Lehnt der Browser sofort ab (kein
+  // Abbruch durch dich), kommt ein 2. Versuch ohne optionalServices.
+  async request(acceptAll) {
+    const base = acceptAll ? { acceptAllDevices: true } : { filters: [{ namePrefix: 'MHRS' }] };
+    const opts = Object.assign({}, base, { optionalServices: [SERVICE] });
+    log('INFO', 'Gerätesuche ' + (acceptAll ? '(alle Geräte)' : '(Name beginnt mit MHRS)'));
+    log('INFO', 'Optionen: ' + JSON.stringify(opts));
+    this.noOptionalServices = false;
+    let dev;
+    const t0 = Date.now();
+    try {
+      dev = await navigator.bluetooth.requestDevice(opts);
+    } catch (e) {
+      const ms = Date.now() - t0;
+      if (isUserCancel(e) || ms > 1000) throw e;
+      log('ERR', `Gerätesuche nach ${ms} ms abgelehnt: ${errText(e)}`);
+      log('INFO', 'Zweiter Versuch ohne optionalServices: ' + JSON.stringify(base));
+      dev = await navigator.bluetooth.requestDevice(base);
+      this.noOptionalServices = true;
+    }
+    if (this.device && this.device !== dev) {
+      this.device.removeEventListener('gattserverdisconnected', onDisconnected);
+    }
+    this.device = dev;
+    this.hasConnectedBefore = false;
+    dev.addEventListener('gattserverdisconnected', onDisconnected);
+    log('INFO', 'Gewählt: ' + (dev.name || '(ohne Namen)') + ' id=' + dev.id);
+    return dev;
+  },
+
+  async connect() {
+    const dev = this.device;
+    if (!dev) throw new Error('Kein Gerät gewählt');
+    this.ready = false;
+    this.writeChar = null;
+    this.notifyChar = null;
+    this.manualDisconnect = false;
+
+    let server = null, lastErr = null;
+    for (let i = 1; i <= 3 && !server; i++) {
+      try {
+        log('INFO', `GATT verbinden (Versuch ${i})`);
+        server = await withTimeout(dev.gatt.connect(), 10000, 'GATT verbinden');
+      } catch (e) {
+        lastErr = e;
+        log('ERR', 'Verbinden fehlgeschlagen: ' + errText(e));
+        await sleep(500);
+      }
+    }
+    if (!server) throw lastErr || new Error('Verbinden fehlgeschlagen');
+
+    await sleep(DELAY_BEFORE_DISCOVERY);
+
+    const service = await withTimeout(server.getPrimaryService(SERVICE), 8000, 'Service FFF0 suchen');
+    log('INFO', 'Service FFF0 gefunden');
+
+    // Zum Reverse Engineering: alle Characteristics des Service ins Log
+    try {
+      const chars = await service.getCharacteristics();
+      for (const c of chars) log('INFO', 'Characteristic ' + shortUuid(c.uuid) + ' ' + propsText(c.properties));
+    } catch (e) {
+      log('INFO', 'Characteristics-Liste nicht lesbar: ' + errText(e));
+    }
+
+    this.writeChar = await service.getCharacteristic(CHAR_WRITE);
+    log('INFO', 'Schreiben auf FFF3 ' + propsText(this.writeChar.properties));
+
+    try {
+      const n = await service.getCharacteristic(CHAR_NOTIFY);
+      if (n.properties.notify || n.properties.indicate) {
+        n.addEventListener('characteristicvaluechanged', onNotify);
+        await n.startNotifications();
+        this.notifyChar = n;
+        log('INFO', 'Notifications von FFF4 abonniert');
+      } else {
+        log('INFO', 'FFF4 vorhanden, aber ohne Notify ' + propsText(n.properties));
+      }
+    } catch (e) {
+      log('INFO', 'FFF4 nicht verfügbar: ' + errText(e));
+    }
+
+    await sleep(DELAY_BEFORE_FIRST_CMD);
+    this.ready = true;
+  },
+
+  // Zuerst ohne Antwort, bei Fehler mit Antwort
+  async write(bytes) {
+    const c = this.writeChar;
+    if (!c) throw new Error('Nicht verbunden');
+    const data = new Uint8Array(bytes);
+    let firstErr = null;
+    if (typeof c.writeValueWithoutResponse === 'function') {
+      try { await c.writeValueWithoutResponse(data); return 'ohne Antwort'; }
+      catch (e) { firstErr = e; }
+    }
+    if (typeof c.writeValueWithResponse === 'function') {
+      await c.writeValueWithResponse(data);
+      return 'mit Antwort' + (firstErr ? ' (ohne Antwort fehlgeschlagen)' : '');
+    }
+    await c.writeValue(data); // ältere Browser
+    return 'writeValue';
+  },
+
+  disconnect() {
+    this.manualDisconnect = true;
+    this.ready = false;
+    if (this.device && this.device.gatt.connected) this.device.gatt.disconnect();
+  }
+};
+
+// Fehler lesbar machen, auch wenn der Browser kein echtes Error-Objekt
+// liefert (Bluefy lehnt z. B. mit undefined oder einem Text ab).
+function errText(e) {
+  if (e === undefined) return 'undefined (kein Fehlerobjekt)';
+  if (e === null) return 'null (kein Fehlerobjekt)';
+  if (typeof e !== 'object') return typeof e + ': ' + String(e);
+  const parts = [];
+  try { parts.push('Typ=' + Object.prototype.toString.call(e)); } catch (_) {}
+  try { if (e.name) parts.push('name=' + e.name); } catch (_) {}
+  try { if (e.message) parts.push('message=' + e.message); } catch (_) {}
+  try { if (e.code !== undefined) parts.push('code=' + e.code); } catch (_) {}
+  try { parts.push('String=' + String(e)); } catch (_) {}
+  try {
+    const keys = Object.getOwnPropertyNames(e).filter(k => k !== 'stack');
+    const j = JSON.stringify(e, keys);
+    if (j && j !== '{}') parts.push('JSON=' + j);
+  } catch (_) {}
+  return parts.join(' | ') || '(leer)';
+}
+
+// Abbruch durch dich (Auswahlfenster geschlossen) ist kein Fehler
+function isUserCancel(e) {
+  return !!(e && typeof e === 'object' && e.name === 'NotFoundError');
+}
+
+function shortUuid(uuid) {
+  const m = /^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/i.exec(uuid);
+  return m ? m[1].toUpperCase() : uuid;
+}
+
+function propsText(p) {
+  const names = ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'];
+  return '[' + names.filter(n => p && p[n]).join(', ') + ']';
+}
+
+function onNotify(ev) {
+  const v = ev.target.value;
+  const bytes = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+  log('RX', Proto.toHex(bytes));
+}
+
+function onDisconnected() {
+  BLE.ready = false;
+  BLE.writeChar = null;
+  BLE.notifyChar = null;
+  Queue.clear();
+  if (BLE.manualDisconnect) {
+    log('INFO', 'Getrennt (von dir)');
+    setStatus('Getrennt', '');
+  } else {
+    log('ERR', 'Verbindung abgebrochen');
+    setStatus('Verbindung weg', 'error');
+  }
+  updateButtons();
+}
+
+
+/* =====================================================================
+   WARTESCHLANGE
+   60 ms Abstand, bis zu 3 Wiederholungen.
+   key: gleiche, noch nicht gesendete Befehle werden ersetzt
+   (z. B. beim Ziehen am Schieberegler), statt sich zu stapeln.
+   ===================================================================== */
+const Queue = {
+  items: [],
+  running: false,
+
+  add(bytes, label, key) {
+    if (!BLE.isConnected()) {
+      log('INFO', `Nicht verbunden, nicht gesendet: ${label} (${Proto.toHex(bytes)})`);
+      return;
+    }
+    if (key) {
+      const existing = this.items.find(i => i.key === key);
+      if (existing) { existing.bytes = bytes; existing.label = label; return; }
+    }
+    this.items.push({ bytes, label, key });
+    this.run();
+  },
+
+  clear() {
+    if (this.items.length) log('INFO', this.items.length + ' Befehl(e) verworfen');
+    this.items.length = 0;
+  },
+
+  async run() {
+    if (this.running) return;
+    this.running = true;
+    try {
+      while (this.items.length) {
+        if (!BLE.isConnected()) { this.clear(); break; }
+        const it = this.items.shift();
+        const hex = Proto.toHex(it.bytes);
+        let sent = false;
+        for (let attempt = 0; attempt <= MAX_RETRIES && !sent; attempt++) {
+          if (attempt > 0) {
+            await sleep(GAP_MS);
+            if (!BLE.isConnected()) break;
+            log('INFO', `Wiederholung ${attempt}/${MAX_RETRIES}`);
+          }
+          try {
+            const mode = await BLE.write(it.bytes);
+            log('TX', `${hex}  · ${it.label} · ${mode}`);
+            sent = true;
+          } catch (e) {
+            log('ERR', `${hex}  · ${it.label} · ${errText(e)}`);
+          }
+        }
+        if (!sent) log('ERR', 'Aufgegeben: ' + it.label);
+        await sleep(GAP_MS);
+      }
+    } finally {
+      this.running = false;
+    }
+  }
+};
+
+
+/* =====================================================================
+   ZUSTAND
+   ===================================================================== */
+const ZONE_BITS = { mitte: Proto.ZONE.MITTE, tueren: Proto.ZONE.TUEREN, hinten: Proto.ZONE.HINTEN };
+const ALL_RGB = Proto.ZONE.MITTE | Proto.ZONE.TUEREN | Proto.ZONE.HINTEN; // 0x70
+
+// Auswahl: strip = digitale Leiste (7E), mask = RGB-Zonen (8E)
+// Ältere Versionen speicherten nur zoneMask (0 = "Alle" = nur 7E).
+function normSel(x) {
+  if (x && typeof x === 'object' && 'strip' in x) {
+    return { strip: !!x.strip, mask: (Number(x.mask) || 0) & ALL_RGB };
+  }
+  const m = (Number(x && typeof x === 'object' ? x.mask : x) || 0) & ALL_RGB;
+  return m ? { strip: false, mask: m } : { strip: true, mask: ALL_RGB };
+}
+
+const state = {
+  color: Store.get('color', '#ff0000'),
+  sel: normSel(Store.get('zoneSel', Store.get('zoneMask', 0))),
+  brightness: Store.get('brightness', 100),
+  speed: Store.get('speed', 50),
+  favorites: Store.get('favorites', []).map(f => Object.assign({ hex: f.hex }, normSel(f))),
+  // Zuletzt gesendete Farben pro Kanal/Zone, für Wiederherstellen nach Reconnect
+  lastColors: Store.get('lastColors', { strip: null, zones: {} }),
+  deleteMode: false
+};
+if (!state.lastColors || typeof state.lastColors !== 'object') state.lastColors = { strip: null, zones: {} };
+if (!state.lastColors.zones) state.lastColors.zones = {};
+
+const isAll = sel => sel.strip && sel.mask === ALL_RGB;
+
+// Liefert die nötigen Befehle: 7E für die Leiste, 8E für die RGB-Zonen
+function colorCommands(hex, sel) {
+  const [r, g, b] = hexToRgb(hex);
+  const out = [];
+  if (sel.strip) out.push({ bytes: Proto.color(r, g, b), what: 'Leiste', key: 'color:strip' });
+  if (sel.mask) out.push({ bytes: Proto.zoneColor(r, g, b, sel.mask), what: zoneText(sel.mask), key: 'color:' + sel.mask });
+  return out;
+}
+
+function zoneText(mask) {
+  const parts = [];
+  if (mask & Proto.ZONE.MITTE) parts.push('Mitte');
+  if (mask & Proto.ZONE.TUEREN) parts.push('Türen');
+  if (mask & Proto.ZONE.HINTEN) parts.push('Hinten');
+  return parts.join('+');
+}
+
+function selText(sel) {
+  if (isAll(sel)) return 'Alle';
+  const parts = [];
+  if (sel.strip) parts.push('Leiste');
+  if (sel.mask) parts.push(zoneText(sel.mask));
+  return parts.join(' + ') || 'nichts';
+}
+
+function selShort(sel) {
+  if (isAll(sel)) return 'Alle';
+  let s = sel.strip ? 'L' : '';
+  if (sel.mask & Proto.ZONE.MITTE) s += 'M';
+  if (sel.mask & Proto.ZONE.TUEREN) s += 'T';
+  if (sel.mask & Proto.ZONE.HINTEN) s += 'H';
+  return s;
+}
+
+function rememberColor(hex, sel) {
+  if (sel.strip) state.lastColors.strip = hex;
+  for (const bit of [Proto.ZONE.MITTE, Proto.ZONE.TUEREN, Proto.ZONE.HINTEN]) {
+    if (sel.mask & bit) state.lastColors.zones[bit] = hex;
+  }
+  Store.set('lastColors', state.lastColors);
+}
+
+function sendColor() {
+  const hex = state.color;
+  const sel = state.sel;
+  const cmds = colorCommands(hex, sel);
+  if (!cmds.length) { log('INFO', 'Keine Zone gewählt, nichts gesendet'); return; }
+  rememberColor(hex, sel);
+  for (const c of cmds) Queue.add(c.bytes, `Farbe ${hex} ${c.what}`, c.key);
+}
+
+// Nach Reconnect: Leiste neu senden, RGB-Zonen mit gleicher Farbe zusammenfassen
+function replayColors() {
+  const lc = state.lastColors;
+  const byHex = {};
+  for (const bit of Object.keys(lc.zones)) {
+    const hex = lc.zones[bit];
+    if (hex) byHex[hex] = (byHex[hex] || 0) | Number(bit);
+  }
+  const jobs = [];
+  if (lc.strip) jobs.push({ hex: lc.strip, sel: { strip: true, mask: 0 } });
+  for (const hex of Object.keys(byHex)) jobs.push({ hex, sel: { strip: false, mask: byHex[hex] & ALL_RGB } });
+  if (!jobs.length) return;
+  log('INFO', 'Letzte Farben werden neu gesendet');
+  for (const j of jobs) {
+    for (const c of colorCommands(j.hex, j.sel)) Queue.add(c.bytes, `Wiederherstellen ${j.hex} ${c.what}`);
+  }
+}
+
+function sendHandshake() {
+  Queue.add(Proto.handshakeTime(), 'Handshake Zeit');
+  Queue.add(Proto.handshakeConfirm(), 'Handshake 2');
+}
+
+
+/* =====================================================================
+   OBERFLÄCHE
+   ===================================================================== */
+function setStatus(text, cls) {
+  const el = $('status');
+  el.textContent = text;
+  el.className = 'status' + (cls ? ' ' + cls : '');
+}
+
+function updateButtons() {
+  const connected = BLE.isConnected();
+  $('btnConnect').disabled = BLE.busy || !BLE.supported();
+  $('btnReconnect').disabled = BLE.busy || !BLE.device || connected;
+  $('btnDisconnect').disabled = BLE.busy || !connected;
+}
+
+function renderZones() {
+  for (const btn of document.querySelectorAll('#zones button')) {
+    const z = btn.dataset.zone;
+    const on = z === 'alle' ? isAll(state.sel)
+      : z === 'leiste' ? state.sel.strip
+      : !!(state.sel.mask & ZONE_BITS[z]);
+    btn.classList.toggle('on', on);
+  }
+  renderPreview();
+}
+
+function renderPreview() {
+  const cmds = colorCommands(state.color, state.sel);
+  $('colorPreview').textContent = cmds.length
+    ? cmds.map(c => 'Sendet: ' + Proto.toHex(c.bytes) + '  (' + c.what + ')').join('\n')
+    : 'Keine Zone gewählt';
+}
+
+function renderFavorites() {
+  const wrap = $('favs');
+  wrap.textContent = '';
+  wrap.classList.toggle('deleting', state.deleteMode);
+  $('btnFavDelete').classList.toggle('on', state.deleteMode);
+  $('btnFavDelete').textContent = state.deleteMode ? 'Fertig' : 'Löschen';
+  if (!state.favorites.length) {
+    const p = document.createElement('p');
+    p.className = 'empty';
+    p.textContent = 'Noch keine Favoriten. Farbe + Zone wählen, dann „Speichern“.';
+    wrap.appendChild(p);
+    return;
+  }
+  state.favorites.forEach((f, i) => {
+    const b = document.createElement('button');
+    b.className = 'fav';
+    b.style.background = f.hex;
+    b.textContent = selShort(f);
+    b.addEventListener('click', () => {
+      if (state.deleteMode) {
+        state.favorites.splice(i, 1);
+        Store.set('favorites', state.favorites);
+        renderFavorites();
+        return;
+      }
+      state.color = f.hex;
+      state.sel = normSel(f);
+      $('color').value = f.hex;
+      Store.set('color', state.color);
+      Store.set('zoneSel', state.sel);
+      renderZones();
+      sendColor();
+    });
+    wrap.appendChild(b);
+  });
+}
+
+const SWATCHES = ['#ff0000', '#ff6a00', '#ffcc00', '#00ff00', '#00ffcc', '#00aaff',
+                  '#0000ff', '#7a00ff', '#ff00ff', '#ff0066', '#ffffff', '#ffb070'];
+
+const CHIPS = [
+  ['Leiste rot', '7E 07 05 03 FF 00 00 10 EF'],
+  ['RGB alle grün', '8E 07 05 03 00 FF 00 10 70'],
+  ['RGB Hellig. 20', '8E 07 01 14 00 FF 02 01 70'],
+  ['RGB Hellig. 100', '8E 07 01 64 00 FF 02 01 70'],
+  ['Mitte rot', '8E 07 05 03 FF 00 00 10 10'],
+  ['Türen rot', '8E 07 05 03 FF 00 00 10 20'],
+  ['Hinten rot', '8E 07 05 03 FF 00 00 10 40'],
+  ['An', '7E 07 04 FF 00 01 02 01 EF'],
+  ['Aus', '7E 07 04 00 00 00 02 01 EF']
+];
+
+function init() {
+  // Browser-Check
+  if (!BLE.supported()) {
+    const el = $('noBt');
+    el.style.display = 'block';
+    el.textContent = 'Dieser Browser kann kein Web Bluetooth. Android: Chrome. iPhone: Bluefy.'
+      + (window.isSecureContext ? '' : ' Außerdem muss die Seite über https laufen.');
+  }
+
+  // Einstellungen
+  $('optAllDevices').checked = Store.get('optAllDevices', false);
+  $('optHandshake').checked = Store.get('optHandshake', false);
+  $('optAllDevices').addEventListener('change', e => Store.set('optAllDevices', e.target.checked));
+  $('optHandshake').addEventListener('change', e => Store.set('optHandshake', e.target.checked));
+
+  // Verbinden (requestDevice nur hier, nach Tipp)
+  $('btnConnect').addEventListener('click', async () => {
+    try {
+      await BLE.request($('optAllDevices').checked);
+    } catch (e) {
+      if (isUserCancel(e)) log('INFO', 'Gerätesuche abgebrochen: ' + errText(e));
+      else log('ERR', 'Gerätesuche fehlgeschlagen: ' + errText(e));
+      return;
+    }
+    await doConnect();
+  });
+  $('btnReconnect').addEventListener('click', () => doConnect());
+  $('btnDisconnect').addEventListener('click', () => BLE.disconnect());
+
+  // Ein / Aus
+  $('btnOn').addEventListener('click', () => Queue.add(Proto.power(true), 'An'));
+  $('btnOff').addEventListener('click', () => Queue.add(Proto.power(false), 'Aus'));
+
+  // Zonen
+  for (const btn of document.querySelectorAll('#zones button')) {
+    btn.addEventListener('click', () => {
+      const z = btn.dataset.zone;
+      if (z === 'alle') state.sel = { strip: true, mask: ALL_RGB };
+      else if (z === 'leiste') state.sel = { strip: !state.sel.strip, mask: state.sel.mask };
+      else state.sel = { strip: state.sel.strip, mask: state.sel.mask ^ ZONE_BITS[z] };
+      Store.set('zoneSel', state.sel);
+      renderZones();
+    });
+  }
+
+  // Farbe
+  $('color').value = state.color;
+  let lastPicked = null;
+  const onColor = e => {
+    if (e.target.value === lastPicked) return; // input + change feuern oft beide
+    lastPicked = e.target.value;
+    state.color = e.target.value;
+    Store.set('color', state.color);
+    renderPreview();
+    sendColor();
+  };
+  $('color').addEventListener('input', onColor);
+  $('color').addEventListener('change', onColor);
+  $('btnSendColor').addEventListener('click', sendColor);
+
+  const sw = $('swatches');
+  for (const hex of SWATCHES) {
+    const b = document.createElement('button');
+    b.className = 'swatch';
+    b.style.background = hex;
+    b.setAttribute('aria-label', hex);
+    b.addEventListener('click', () => {
+      state.color = hex;
+      $('color').value = hex;
+      Store.set('color', state.color);
+      renderPreview();
+      sendColor();
+    });
+    sw.appendChild(b);
+  }
+
+  // Helligkeit
+  $('brightness').value = state.brightness;
+  $('briVal').textContent = state.brightness;
+  $('brightness').addEventListener('input', e => {
+    state.brightness = Number(e.target.value);
+    $('briVal').textContent = state.brightness;
+    Store.set('brightness', state.brightness);
+    // Ein Regler für beide Kanäle: 7E für die Leiste, 8E (alle RGB-Zonen) für den Fußraum
+    Queue.add(Proto.brightness(state.brightness), 'Helligkeit Leiste ' + state.brightness, 'bri');
+    Queue.add(Proto.zoneBrightness(state.brightness, ALL_RGB), 'Helligkeit RGB ' + state.brightness, 'bri8e');
+  });
+
+  // Favoriten
+  $('btnFavAdd').addEventListener('click', () => {
+    state.favorites.push({ hex: state.color, strip: state.sel.strip, mask: state.sel.mask });
+    Store.set('favorites', state.favorites);
+    if (state.deleteMode) state.deleteMode = false;
+    renderFavorites();
+  });
+  $('btnFavDelete').addEventListener('click', () => {
+    state.deleteMode = !state.deleteMode;
+    renderFavorites();
+  });
+
+  // Weitere Befehle
+  $('btnEffect').addEventListener('click', () => {
+    let v;
+    try {
+      v = Proto.parseHex($('effectVal').value);
+      if (v.length !== 1) throw new Error('Genau ein Byte eingeben, z. B. 25');
+    } catch (e) { log('ERR', 'Effekt: ' + e.message); return; }
+    Queue.add(Proto.effect(v[0]), 'Effekt ' + Proto.toHex(v));
+  });
+  $('speed').value = state.speed;
+  $('speedVal').textContent = state.speed;
+  $('speed').addEventListener('input', e => {
+    state.speed = Number(e.target.value);
+    $('speedVal').textContent = state.speed;
+    Store.set('speed', state.speed);
+    Queue.add(Proto.speed(state.speed), 'Tempo ' + state.speed, 'speed');
+  });
+  $('btnMicOn').addEventListener('click', () => Queue.add(Proto.mic(true), 'Mikro an'));
+  $('btnMicOff').addEventListener('click', () => Queue.add(Proto.mic(false), 'Mikro aus'));
+  $('btnHandshake').addEventListener('click', sendHandshake);
+
+  // Debug: eigene Hex-Befehle
+  $('hexIn').value = Store.get('lastHex', '');
+  const sendHex = () => {
+    let bytes;
+    try { bytes = Proto.parseHex($('hexIn').value); }
+    catch (e) { log('ERR', 'Hex: ' + e.message); return; }
+    if (bytes.length !== 9) log('INFO', `Achtung: ${bytes.length} Bytes statt 9`);
+    Store.set('lastHex', $('hexIn').value);
+    Queue.add(bytes, 'Eigener Befehl');
+  };
+  $('btnHexSend').addEventListener('click', sendHex);
+  $('hexIn').addEventListener('keydown', e => { if (e.key === 'Enter') sendHex(); });
+
+  const chips = $('chips');
+  for (const [name, hex] of CHIPS) {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.addEventListener('click', () => { $('hexIn').value = hex; });
+    chips.appendChild(b);
+  }
+
+  $('btnLogClear').addEventListener('click', () => Log.clear());
+  $('btnLogCopy').addEventListener('click', copyLog);
+
+  // Alles, was sonst still verschwindet, ins Log
+  window.addEventListener('unhandledrejection', ev => log('ERR', 'Unbehandelt: ' + errText(ev.reason)));
+  window.addEventListener('error', ev => log('ERR', 'JS-Fehler: ' + (ev.message || errText(ev.error))));
+
+  renderZones();
+  renderFavorites();
+  updateButtons();
+  log('INFO', 'Version 19.12. c (Helligkeit auch RGB)');
+  log('INFO', 'Bereit. ' + (BLE.supported() ? 'Web Bluetooth vorhanden.' : 'KEIN Web Bluetooth.'));
+  log('INFO', 'Browser: ' + navigator.userAgent);
+}
+
+async function doConnect() {
+  if (BLE.busy) return;
+  const isReconnect = BLE.hasConnectedBefore;
+  BLE.busy = true;
+  updateButtons();
+  setStatus('Verbinde…', 'busy');
+  try {
+    await BLE.connect();
+    BLE.hasConnectedBefore = true;
+    setStatus('Verbunden: ' + (BLE.device.name || 'Gerät'), 'connected');
+    log('INFO', 'Verbunden' + (isReconnect ? ' (neu)' : ''));
+    if ($('optHandshake').checked) sendHandshake();
+    if (isReconnect) replayColors();
+  } catch (e) {
+    log('ERR', 'Verbindung fehlgeschlagen: ' + errText(e));
+    if (BLE.noOptionalServices) log('INFO', 'Hinweis: Gerät wurde ohne optionalServices gewählt, darum evtl. kein Zugriff auf FFF0.');
+    setStatus('Fehler', 'error');
+    BLE.manualDisconnect = true;
+    try { if (BLE.device && BLE.device.gatt.connected) BLE.device.gatt.disconnect(); } catch (_) {}
+  } finally {
+    BLE.busy = false;
+    updateButtons();
+  }
+}
+
+async function copyLog() {
+  const text = Log.lines.join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    log('INFO', 'Log kopiert');
+    return;
+  } catch (e) { /* Fallback unten */ }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); log('INFO', 'Log kopiert'); }
+  catch (e) { log('ERR', 'Kopieren nicht möglich'); }
+  document.body.removeChild(ta);
+}
+
+init();
+</script>
+</body>
+</html>

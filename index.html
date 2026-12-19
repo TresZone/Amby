@@ -4,282 +4,490 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d10">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<title>Ambi Test</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ambi">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Ambi</title>
 <style>
   :root {
-    --bg: #0b0d10;
-    --card: #15181d;
-    --card2: #1d2128;
-    --text: #e8eaed;
-    --muted: #8a919c;
-    --accent: #4f8cff;
-    --ok: #2ecc71;
-    --warn: #f1c40f;
-    --err: #ff5c5c;
-    --radius: 14px;
+    --bg: #0b0d10; --card: #15181d; --card2: #1d2128; --line: #2a2f38;
+    --text: #e8eaed; --muted: #8a919c; --accent: #4f8cff;
+    --ok: #2ecc71; --warn: #f1c40f; --err: #ff5c5c;
+    --r: 16px; --hdr: 56px; --nav: 64px;
+    --st: env(safe-area-inset-top); --sb: env(safe-area-inset-bottom);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
-  body { padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
-  h1 { font-size: 20px; margin: 4px 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  h2 { font-size: 15px; margin: 0 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-  section, details { background: var(--card); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
-  summary { font-size: 15px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; cursor: pointer; }
-  details[open] summary { margin-bottom: 10px; }
+  body { min-height: 100vh; overscroll-behavior-y: none; -webkit-user-select: none; user-select: none; }
+  input, #log { -webkit-user-select: text; user-select: text; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* Kopfzeile */
+  header.top { position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+    height: calc(var(--hdr) + var(--st)); padding: var(--st) 14px 0;
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(11,13,16,.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid #161a20; }
+  .logo { flex: 1; display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 21px; letter-spacing: .02em; }
+  .logo i { width: 24px; height: 7px; border-radius: 4px;
+    background: linear-gradient(90deg,#ff3b3b,#ffcc00,#2ecc71,#00c8ff,#7a5cff,#ff3bd4);
+    box-shadow: 0 0 12px rgba(122,92,255,.8); }
+  .conn { min-height: 40px; border: 0; border-radius: 99px; padding: 0 16px; font-size: 14px; font-weight: 700;
+    background: var(--accent); color: #fff; white-space: nowrap; }
+  .conn.connected { background: rgba(46,204,113,.15); color: var(--ok); }
+  .conn.busy { background: rgba(241,196,15,.15); color: var(--warn); }
+  .conn.error { background: rgba(255,92,92,.18); color: var(--err); }
+
+  main { padding: calc(var(--hdr) + var(--st) + 12px) 12px calc(var(--nav) + var(--sb) + 24px);
+    max-width: 640px; margin: 0 auto; }
+
+  /* Tab-Leiste unten */
+  nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; display: flex; justify-content: center;
+    background: rgba(11,13,16,.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid #161a20; padding-bottom: var(--sb); }
+  nav.tabs button { flex: 1; max-width: 150px; height: var(--nav); background: none; border: 0; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 600; }
+  nav.tabs svg { width: 24px; height: 24px; }
+  nav.tabs button.on { color: var(--text); }
+  nav.tabs button.on svg { color: var(--accent); filter: drop-shadow(0 0 6px rgba(79,140,255,.6)); }
+
+  /* Bausteine */
+  .card { background: var(--card); border-radius: var(--r); padding: 14px; margin-bottom: 12px; }
+  h2 { font-size: 13px; margin: 0 0 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+    display: flex; align-items: center; gap: 6px; }
+  h2 .val { margin-left: auto; color: var(--text); font-size: 15px; letter-spacing: 0; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
   .row > * { flex: 1 1 0; }
-  button {
-    min-height: 52px; border: 0; border-radius: 12px; background: var(--card2); color: var(--text);
-    font-size: 16px; font-weight: 600; padding: 0 14px; cursor: pointer;
-  }
-  button:active { filter: brightness(1.3); }
-  button:disabled { opacity: .35; }
-  button.primary { background: var(--accent); color: #fff; }
-  button.on { background: var(--accent); color: #fff; }
-  button.small { min-height: 40px; font-size: 14px; flex: 0 0 auto; }
-  .status { font-size: 13px; padding: 6px 10px; border-radius: 99px; background: var(--card2); color: var(--muted); white-space: nowrap; }
-  .status.connected { background: rgba(46,204,113,.15); color: var(--ok); }
-  .status.busy { background: rgba(241,196,15,.15); color: var(--warn); }
-  .status.error { background: rgba(255,92,92,.15); color: var(--err); }
-  label.check { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--muted); font-size: 15px; }
-  label.check input { width: 22px; height: 22px; flex-shrink: 0; }
-  .colorwrap { display: flex; gap: 10px; align-items: stretch; }
-  input[type=color] { width: 90px; min-height: 90px; border: 0; padding: 0; background: none; border-radius: 12px; }
-  input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
-  input[type=color]::-webkit-color-swatch { border: 0; border-radius: 12px; }
-  .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; flex: 1; }
-  .swatch { min-height: 41px; border-radius: 10px; padding: 0; }
-  .preview { white-space: pre-wrap; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: var(--muted); margin-top: 10px; word-break: break-all; }
-  input[type=range] { width: 100%; height: 40px; accent-color: var(--accent); }
-  .val { float: right; color: var(--text); text-transform: none; }
-  .favs { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin-top: 10px; }
-  .fav { min-height: 64px; border-radius: 12px; position: relative; font-size: 12px; font-weight: 700;
-    color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; padding: 0; }
-  .favs.deleting .fav { outline: 2px dashed var(--err); outline-offset: -2px; }
-  .favs.deleting .fav::after { content: "✕"; position: absolute; top: 4px; right: 6px; font-size: 14px; }
-  .empty { color: var(--muted); font-size: 14px; }
-  input[type=text], input[type=number] {
-    width: 100%; min-height: 52px; border-radius: 12px; border: 1px solid #2a2f38; background: var(--bg);
-    color: var(--text); font-size: 16px; padding: 0 12px; font-family: ui-monospace, Menlo, Consolas, monospace;
-  }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .chips button { min-height: 36px; font-size: 13px; font-weight: 500; padding: 0 10px; }
-  .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
-  .tag { display: inline-block; font-size: 11px; color: var(--warn); border: 1px solid var(--warn); border-radius: 6px; padding: 0 5px; margin-left: 6px; vertical-align: middle; text-transform: none; letter-spacing: 0; }
-  #log {
-    background: #000; border-radius: 10px; padding: 8px; height: 280px; overflow-y: auto; margin-top: 10px;
-    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-all;
-  }
-  #log .TX { color: #7ee787; }
-  #log .RX { color: #79c0ff; }
-  #log .ERR { color: var(--err); }
-  #log .INFO { color: #8b949e; }
+  .btn { min-height: 52px; border: 0; border-radius: 14px; background: var(--card2); font-size: 16px; font-weight: 650; padding: 0 14px; }
+  .btn:active, .chip:active, .fxrow:active, .tile:active, .fav:active { filter: brightness(1.35); }
+  .btn:disabled { opacity: .35; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.small { min-height: 40px; font-size: 14px; flex: 0 0 auto; }
+  .btn.danger { background: rgba(255,92,92,.18); color: var(--err); }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; line-height: 1.4; }
+  .tag { display: inline-block; font-size: 10px; font-weight: 700; color: var(--warn); border: 1px solid var(--warn); border-radius: 6px;
+    padding: 0 5px; text-transform: none; letter-spacing: 0; vertical-align: middle; }
+  .tag.ok { color: var(--ok); border-color: var(--ok); }
   .mt { margin-top: 10px; }
-  #noBt { display: none; background: rgba(255,92,92,.15); color: var(--err); }
+  input[type=range] { width: 100%; height: 40px; accent-color: var(--accent); margin: 0; }
+  input[type=text] { width: 100%; min-height: 50px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg);
+    color: var(--text); font-size: 16px; padding: 0 12px; }
+  input.mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  label.check { display: flex; align-items: center; gap: 12px; min-height: 44px; color: var(--text); font-size: 15px; }
+  label.check input { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--accent); }
+
+  /* Zonen-Chips */
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { min-height: 46px; flex: 1 1 auto; border: 2px solid transparent; border-radius: 99px; background: var(--card2);
+    font-size: 15px; font-weight: 650; padding: 0 16px; }
+  .chip.on { background: rgba(79,140,255,.18); border-color: var(--accent); color: #fff; }
+  .chips.small .chip { min-height: 36px; font-size: 13px; flex: 0 0 auto; padding: 0 12px; }
+
+  /* Start-Karte mit Auto + Ein/Aus */
+  .hero { display: flex; gap: 14px; align-items: center; }
+  .hero .car { width: 96px; flex: 0 0 auto; }
+  .hero .pw { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .pw .btn { min-height: 56px; font-size: 18px; }
+  .pw .on { background: linear-gradient(135deg,#2a6cff,#7a5cff); color: #fff; }
+
+  /* Auto-Grafik */
+  .car svg { width: 100%; height: auto; display: block; }
+  .car .lt { transition: fill .25s, stroke .25s; }
+  .car .lt.s { stroke: var(--c, #2a2f38); fill: none; }
+  .car .lt.f { fill: var(--c, #2a2f38); }
+  .car .lt.lit { filter: drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 5px var(--c)); }
+  .car .lt.anim { --c: #ff2a2a; animation: hue 3s linear infinite; }
+  @keyframes hue {
+    from { filter: drop-shadow(0 0 3px var(--c)) hue-rotate(0deg); }
+    to   { filter: drop-shadow(0 0 3px var(--c)) hue-rotate(360deg); }
+  }
+
+  /* Farbrad */
+  .wheelwrap { position: relative; width: min(100%, 300px); aspect-ratio: 1; margin: 4px auto 0; touch-action: none; }
+  #wheel { width: 100%; height: 100%; border-radius: 50%; display: block; touch-action: none; }
+  #wheelMark { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
+    border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.6); pointer-events: none; }
+  .swatches { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 14px; }
+  .swatch { aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0; box-shadow: inset 0 0 0 2px rgba(255,255,255,.08); }
+  .swatch.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px #fff; }
+  .curline { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .curline .dot { width: 18px; height: 18px; border-radius: 50%; flex: 0 0 auto; }
+  .curline span { flex: 1; }
+
+  /* Favoriten */
+  .favs { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin-top: 10px; }
+  .fav { position: relative; min-height: 72px; border-radius: 14px; border: 0; padding: 6px; background: var(--card2);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px;
+    font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; overflow: hidden; }
+  .fav canvas { width: 100%; height: 12px; border-radius: 6px; background: #000; }
+  .fav .em { font-size: 24px; text-shadow: none; }
+  .fav span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .favs.editing .fav { outline: 2px dashed var(--err); outline-offset: -2px; }
+  .favs.editing .fav::after { content: "✕"; position: absolute; top: 3px; right: 7px; font-size: 14px; color: var(--err); text-shadow: none; }
+  .empty { color: var(--muted); font-size: 14px; grid-column: 1 / -1; }
+
+  /* Effekte */
+  .prev { position: sticky; top: calc(var(--hdr) + var(--st) + 6px); z-index: 10;
+    box-shadow: 0 -18px 0 var(--bg), 0 8px 20px rgba(0,0,0,.55); }
+  #fxMain { width: 100%; height: 56px; display: block; background: #000; border-radius: 12px; }
+  .previnfo { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .previnfo div { flex: 1; min-width: 0; }
+  .previnfo b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .previnfo small { color: var(--muted); font-size: 12px; }
+  .starbtn { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--card2); font-size: 22px; flex: 0 0 auto; }
+  .seg { display: flex; background: var(--card); border-radius: 14px; padding: 4px; gap: 4px; margin-bottom: 12px; }
+  .seg button { flex: 1; min-height: 42px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 14px; font-weight: 700; }
+  .seg button.on { background: var(--card2); color: var(--text); }
+  .fxrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px; margin-bottom: 6px;
+    border: 2px solid transparent; border-radius: 14px; background: var(--card2); text-align: left; }
+  .fxrow canvas { width: 92px; height: 14px; border-radius: 7px; background: #000; flex: 0 0 auto; }
+  .fxrow .nm { flex: 1; min-width: 0; }
+  .fxrow b { display: block; font-size: 15px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fxrow small { display: block; color: var(--muted); font-size: 12px; }
+  .fxrow.sel { border-color: var(--accent); background: #18233a; }
+  .dirbtn { min-width: 120px; }
+
+  /* Szenen */
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tile { position: relative; aspect-ratio: 1; border: 2px solid transparent; border-radius: 16px; padding: 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    font-size: 13px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); overflow: hidden; }
+  .tile .em { font-size: 30px; text-shadow: none; }
+  .tile.sel { border-color: #fff; }
+  .tile::before { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.35); z-index: 0; }
+  .tile > * { position: relative; z-index: 1; }
+
+  /* Debug */
+  #log { background: #000; border-radius: 10px; padding: 8px; height: 260px; overflow-y: auto; margin-top: 10px;
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-all; }
+  #log .TX { color: #7ee787; } #log .RX { color: #79c0ff; } #log .ERR { color: var(--err); } #log .INFO { color: #8b949e; }
+  details.card > summary { list-style: none; cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 700;
+    text-transform: uppercase; letter-spacing: .06em; display: flex; align-items: center; gap: 6px; min-height: 28px; }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::after { content: "▾"; margin-left: auto; }
+  details[open].card > summary { margin-bottom: 10px; }
+  details[open].card > summary::after { content: "▴"; }
+
+  .banner { background: rgba(255,92,92,.14); color: #ffb3b3; border-radius: var(--r); padding: 14px; margin-bottom: 12px; font-size: 15px; line-height: 1.4; }
+
+  /* Einrichtung */
+  #setup { position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow-y: auto;
+    padding: calc(var(--st) + 20px) 16px calc(var(--sb) + 24px); }
+  #setup .in { max-width: 560px; margin: 0 auto; }
+  #setup h1 { font-size: 26px; margin: 0 0 6px; }
+  #setup p.lead { color: var(--muted); margin: 0 0 16px; line-height: 1.4; }
+  #setup .car { width: 140px; margin: 0 auto 14px; }
+  .opt { display: block; width: 100%; text-align: left; border: 2px solid transparent; border-radius: 16px; background: var(--card);
+    padding: 14px; margin-bottom: 10px; }
+  .opt.on { border-color: var(--accent); background: #141d2d; }
+  .opt .t { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; }
+  .opt .t .box { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line); flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; }
+  .opt.on .t .box { background: var(--accent); border-color: var(--accent); }
+  .opt .t .tag { margin-left: auto; color: var(--muted); border-color: var(--line); }
+  .opt .s { color: var(--muted); font-size: 14px; margin: 6px 0 0 36px; line-height: 1.35; }
+  .opt .nm { margin: 10px 0 0 36px; }
+  .opt .nm input { min-height: 44px; }
+
+  /* Dialog + Toast */
+  #sheet { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; }
+  #sheet .box { width: 100%; max-width: 560px; background: var(--card); border-radius: 20px 20px 0 0;
+    padding: 20px 16px calc(var(--sb) + 16px); }
+  #sheet h3 { margin: 0 0 8px; font-size: 19px; }
+  #sheet p { margin: 0 0 16px; color: var(--muted); line-height: 1.45; white-space: pre-line; }
+  #toast { position: fixed; left: 50%; bottom: calc(var(--nav) + var(--sb) + 14px); transform: translateX(-50%) translateY(20px);
+    z-index: 70; background: #2a2f38; color: #fff; padding: 12px 18px; border-radius: 99px; font-size: 14px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: 90vw; text-align: center; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
 
-<h1>Ambi Test <span id="status" class="status">Getrennt</span></h1>
+<header class="top">
+  <div class="logo"><i></i>Ambi</div>
+  <button id="btnConn" class="conn">Verbinden</button>
+</header>
 
-<section id="noBt"></section>
+<main>
+  <div id="noBt" class="banner" hidden></div>
 
-<!-- Verbindung -->
-<section>
-  <div class="row">
-    <button id="btnConnect" class="primary">Verbinden</button>
-    <button id="btnReconnect" disabled>Neu verbinden</button>
-    <button id="btnDisconnect" disabled>Trennen</button>
+  <!-- ============ LICHT ============ -->
+  <section id="tab-licht" class="tab">
+    <div class="card hero">
+      <div class="car" id="carMain"></div>
+      <div class="pw">
+        <button id="btnOn" class="btn on">An</button>
+        <button id="btnOff" class="btn">Aus</button>
+      </div>
+    </div>
+
+    <div class="card" id="zoneCard">
+      <h2>Zonen</h2>
+      <div class="chips" id="zoneChips"></div>
+    </div>
+
+    <div class="card">
+      <h2>Farbe</h2>
+      <div class="wheelwrap"><canvas id="wheel"></canvas><div id="wheelMark"></div></div>
+      <div class="swatches" id="swatches"></div>
+      <div class="curline"><i class="dot" id="curDot"></i><span id="curText"></span>
+        <button id="btnColorFav" class="btn small">☆ Merken</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Helligkeit <span class="val" id="briVal">100</span></h2>
+      <input type="range" id="bri" min="0" max="100" step="1" value="100">
+      <p class="hint" id="briHint"></p>
+    </div>
+
+    <div class="card">
+      <h2>Favoriten <button id="btnFavEdit" class="btn small" style="margin-left:auto">Bearbeiten</button></h2>
+      <div class="favs" id="favs"></div>
+    </div>
+  </section>
+
+  <!-- ============ EFFEKTE ============ -->
+  <section id="tab-fx" class="tab" hidden>
+    <div class="card prev">
+      <canvas id="fxMain"></canvas>
+      <div class="previnfo">
+        <div><b id="pvName">Effekt antippen</b><small id="pvMeta">Vorschau ist nur eine Annäherung</small></div>
+        <button id="btnFxFav" class="starbtn" aria-label="Merken">☆</button>
+      </div>
+    </div>
+
+    <div class="seg" id="fxSeg">
+      <button data-seg="leiste">Leiste</button>
+      <button data-seg="kombi">Kombis</button>
+      <button data-seg="rgb">RGB</button>
+      <button data-seg="musik">Musik</button>
+    </div>
+
+    <div id="seg-leiste">
+      <div class="card">
+        <h2>Tempo <span class="tag">UNGETESTET</span><span class="val" id="spdVal">50</span></h2>
+        <input type="range" id="spd" min="0" max="100" step="1" value="50">
+        <h2 class="mt">Helligkeit Leiste <span class="tag ok">OK</span><span class="val" id="bri2Val">100</span></h2>
+        <input type="range" id="bri2" min="0" max="100" step="1" value="100">
+        <div class="row mt">
+          <button id="btnDir" class="btn dirbtn">Richtung ▶</button>
+        </div>
+      </div>
+      <div class="chips small" id="fxCats" style="margin-bottom:10px"></div>
+      <div id="fxList"></div>
+      <p class="hint">Laufeffekte gehen an die Lichtleiste (Sinfonie, 7E). Alle Effekte <span class="tag">UNGETESTET</span></p>
+    </div>
+
+    <div id="seg-kombi">
+      <p class="hint" style="margin:0 0 10px">Die 25 Modi aus der Original-App: Laufeffekt für die Leiste plus passender RGB-Modus. <span class="tag">UNGETESTET</span></p>
+      <div id="kombiList"></div>
+    </div>
+
+    <div id="seg-rgb">
+      <div class="card">
+        <h2>Geht an <span class="val" id="rgbTarget">–</span></h2>
+        <h2 class="mt">Tempo RGB <span class="tag">UNGETESTET</span><span class="val" id="spdRgbVal">50</span></h2>
+        <input type="range" id="spdRgb" min="0" max="100" step="1" value="50">
+        <p class="hint">Zonen wählst du im Tab „Licht“.</p>
+      </div>
+      <div id="buntList"></div>
+      <p class="hint">RGB-Modi (Bunt-Kanal, 8E) <span class="tag">UNGETESTET</span></p>
+    </div>
+
+    <div id="seg-musik">
+      <div class="card">
+        <h2>Musik über Mikro im Controller <span class="tag">UNGETESTET</span></h2>
+        <div id="musicStrip"></div>
+        <div id="musicRgb"></div>
+        <h2 class="mt">Empfindlichkeit <span class="val" id="micVal">50</span></h2>
+        <input type="range" id="mic" min="0" max="100" step="1" value="50">
+        <p class="hint">Zurück zu normalem Licht: einfach Farbe oder Effekt wählen.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SZENEN ============ -->
+  <section id="tab-szenen" class="tab" hidden>
+    <div class="card">
+      <h2>Szenen <span class="tag">UNGETESTET</span>
+        <button id="btnSceneFav" class="btn small" style="margin-left:auto">☆ Merken</button></h2>
+      <div class="tiles" id="sceneTiles"></div>
+      <p class="hint">Szenen laufen auf der Lichtleiste. Die Kachelfarben sind nur Symbolbilder.</p>
+    </div>
+  </section>
+
+  <!-- ============ MEHR ============ -->
+  <section id="tab-mehr" class="tab" hidden>
+    <div class="card">
+      <h2>Verbindung</h2>
+      <p class="hint" id="connInfo" style="margin:0 0 10px">Nicht verbunden</p>
+      <div class="row">
+        <button id="btnSearch" class="btn primary">Gerät suchen</button>
+        <button id="btnDisconnect" class="btn">Trennen</button>
+      </div>
+      <label class="check mt"><input type="checkbox" id="optAll"> alle Geräte anzeigen</label>
+      <label class="check"><input type="checkbox" id="optReplay"> nach Neu-Verbinden letzten Zustand senden</label>
+    </div>
+
+    <div class="card">
+      <h2>Mein Auto</h2>
+      <div class="hero">
+        <div class="car" id="carMehr"></div>
+        <div style="flex:1">
+          <p class="hint" id="cfgText" style="margin:0 0 10px"></p>
+          <button id="btnSetup" class="btn" style="width:100%">Einrichtung ändern</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Als App nutzen</h2>
+      <div id="installBox"></div>
+    </div>
+
+    <div class="card">
+      <h2>Startanimation <span class="tag">UNGETESTET</span></h2>
+      <div class="row">
+        <button id="btnBootOn" class="btn">An</button>
+        <button id="btnBootOff" class="btn">Aus</button>
+      </div>
+      <p class="hint">Effekt beim Einschalten der Zündung. Wird vermutlich im Controller gespeichert. Den aktuellen Wert kann die App nicht auslesen.</p>
+    </div>
+
+    <details class="card" id="dbg">
+      <summary>Debug</summary>
+      <input type="text" id="hexIn" class="mono" placeholder="7E 07 05 03 FF 00 00 10 EF" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <div class="row mt"><button id="btnHex" class="btn primary">Hex senden</button></div>
+      <div class="chips small mt" id="hexChips"></div>
+      <div id="log"></div>
+      <div class="row mt">
+        <button id="btnLogCopy" class="btn small">Log kopieren</button>
+        <button id="btnLogClear" class="btn small">Log leeren</button>
+      </div>
+    </details>
+
+    <p class="hint" style="text-align:center"><span id="ver"></span> · <a href="test.html" style="color:var(--muted)">alte Testseite</a></p>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="licht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Licht</button>
+  <button data-tab="fx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c2.5-5 5-5 7.5 0s5 5 7.5 0 3.5-3.3 5-1"/><path d="M2 18c2.5-3 5-3 7.5 0s5 3 7.5 0"/><path d="M18 3l.8 1.8L21 5.5l-1.8.8L18 8l-.8-1.7L15.5 5.5l1.7-.7z"/></svg>Effekte</button>
+  <button data-tab="szenen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Szenen</button>
+  <button data-tab="mehr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Mehr</button>
+</nav>
+
+<!-- Einrichtung (erster Start) -->
+<div id="setup" hidden>
+  <div class="in">
+    <h1>Was ist verbaut?</h1>
+    <p class="lead">Tipp an, was in deinem Auto steckt. Die App zeigt danach nur passende Knöpfe. Später änderbar unter „Mehr“.</p>
+    <div class="car" id="carSetup"></div>
+    <div id="setupOpts"></div>
+    <button id="btnSetupDone" class="btn primary" style="width:100%;margin-top:6px">Fertig</button>
   </div>
-  <label class="check"><input type="checkbox" id="optAllDevices"> alle Geräte anzeigen</label>
-  <label class="check"><input type="checkbox" id="optHandshake"> Handshake nach dem Verbinden senden <span class="tag">UNGETESTET</span></label>
-</section>
+</div>
 
-<!-- Ein / Aus -->
-<section>
-  <h2>Licht</h2>
-  <div class="row">
-    <button id="btnOn">An</button>
-    <button id="btnOff">Aus</button>
-  </div>
-</section>
-
-<!-- Zonen -->
-<section>
-  <h2>Zonen</h2>
-  <div id="zones">
+<div id="sheet" hidden>
+  <div class="box">
+    <h3 id="sheetTitle"></h3>
+    <p id="sheetText"></p>
     <div class="row">
-      <button data-zone="alle">Alle</button>
-      <button data-zone="leiste">Leiste</button>
-    </div>
-    <div class="row mt">
-      <button data-zone="mitte">Mitte</button>
-      <button data-zone="tueren">Türen</button>
-      <button data-zone="hinten">Hinten</button>
+      <button id="sheetCancel" class="btn">Abbrechen</button>
+      <button id="sheetOk" class="btn primary">OK</button>
     </div>
   </div>
-  <p class="hint">Leiste = digitale LEDs (7E). Mitte/Türen/Hinten = RGB-LEDs (8E). Alle = beides.</p>
-</section>
+</div>
 
-<!-- Farbe -->
-<section>
-  <h2>Farbe</h2>
-  <div class="colorwrap">
-    <input type="color" id="color" value="#ff0000">
-    <div class="swatches" id="swatches"></div>
-  </div>
-  <div class="row mt">
-    <button id="btnSendColor" class="primary">Farbe senden</button>
-  </div>
-  <div class="preview" id="colorPreview"></div>
-</section>
-
-<!-- Helligkeit -->
-<section>
-  <h2>Helligkeit <span class="val" id="briVal">100</span></h2>
-  <input type="range" id="brightness" min="0" max="100" step="1" value="100">
-  <p class="hint">Leiste (7E) bestätigt. Fußraum/RGB (8E) <span class="tag">UNGETESTET</span></p>
-</section>
-
-<!-- Favoriten -->
-<section>
-  <h2>Favoriten</h2>
-  <div class="row">
-    <button id="btnFavAdd">+ Speichern</button>
-    <button id="btnFavDelete" class="small">Löschen</button>
-  </div>
-  <div class="favs" id="favs"></div>
-</section>
-
-<!-- Weitere Befehle -->
-<details>
-  <summary>Weitere Befehle <span class="tag">UNGETESTET</span></summary>
-  <h2>Effekt (Byte vv, hex)</h2>
-  <div class="row">
-    <input type="text" id="effectVal" placeholder="z. B. 25" maxlength="2" autocomplete="off" autocapitalize="characters">
-    <button id="btnEffect" class="small">Senden</button>
-  </div>
-  <h2 class="mt">Tempo <span class="val" id="speedVal">50</span></h2>
-  <input type="range" id="speed" min="0" max="100" step="1" value="50">
-  <p class="hint">Wertebereich 0–100 ist angenommen, nicht bestätigt.</p>
-  <h2 class="mt">Mikrofon</h2>
-  <div class="row">
-    <button id="btnMicOn">Mikro an</button>
-    <button id="btnMicOff">Mikro aus</button>
-  </div>
-  <h2 class="mt">Handshake</h2>
-  <div class="row">
-    <button id="btnHandshake">Handshake senden</button>
-  </div>
-</details>
-
-<!-- Debug -->
-<section>
-  <h2>Debug</h2>
-  <div class="row">
-    <input type="text" id="hexIn" placeholder="7E 07 05 03 FF 00 00 10 EF" autocomplete="off" autocapitalize="characters" spellcheck="false">
-  </div>
-  <div class="row mt">
-    <button id="btnHexSend" class="primary">Hex senden</button>
-  </div>
-  <div class="chips" id="chips"></div>
-  <div id="log"></div>
-  <div class="row mt">
-    <button id="btnLogCopy" class="small">Log kopieren</button>
-    <button id="btnLogClear" class="small">Log leeren</button>
-  </div>
-</section>
+<div id="toast"></div>
 
 <script>
 'use strict';
+const APP_VERSION = 'Ambi 1.0 (19.12.2026)';
 
 /* =====================================================================
    PROTOKOLL
    Nur Byte-Arrays bauen, keine Oberfläche, kein Bluetooth.
-   Alle Befehle stammen aus dem Projektwissen. Was am 18.12.2026 am Auto
-   funktioniert hat, steht als BESTÄTIGT da, alles andere als UNGETESTET.
-   Der Controller hat zwei Kanäle:
-     7E = Sinfonie = digitale LED-Leiste (Laufeffekte), keine Zonen
-     8E = Bunt     = normale RGB-LEDs (Fußraum …), mit Zonenmaske
+   Quellen: Tests am Auto (18.12.2026) und die dekompilierte
+   Magic CarLight 1.9.28 (protokoll/magic-carlight-1.9.28-protokoll.md).
+   Zwei Kanäle:
+     7E = Sinfonie = digitale LED-Leiste (Laufeffekte), 9 Bytes, keine Zonen
+     8E = Bunt     = einfarbige RGB-LEDs (Fußraum …), mit Zonenmaske am Ende
    ===================================================================== */
 const Proto = (() => {
   const byte = v => Math.max(0, Math.min(255, Math.round(Number(v) || 0)));
-
+  const zm = m => byte(m) & 0x70;
   const ZONE = { MITTE: 0x10, TUEREN: 0x20, HINTEN: 0x40 };
 
   return {
     ZONE,
 
-    // Farbe Sinfonie-Kanal (digitale Leiste): 7E 07 05 03 RR GG BB 10 EF
-    // BESTÄTIGT 18.12.2026: ändert nur die digitale Leiste, nicht den Fußraum
-    color(r, g, b) {
-      return [0x7E, 0x07, 0x05, 0x03, byte(r), byte(g), byte(b), 0x10, 0xEF];
-    },
+    // Farbe Leiste: 7E 07 05 03 RR GG BB 10 EF
+    // BESTÄTIGT 18.12.2026 (nur digitale Leiste)
+    color(r, g, b) { return [0x7E, 0x07, 0x05, 0x03, byte(r), byte(g), byte(b), 0x10, 0xEF]; },
 
-    // Farbe pro Zone: 8E 07 05 03 RR GG BB 10 MM
-    // MM: 10 = Mitte, 20 = Türen, 40 = hinten, per ODER kombinierbar, alle = 70
-    // BESTÄTIGT 18.12.2026 für 10, 30 und 70 (Fußraum). 20 und 40 allein:
-    // keine Reaktion, vermutlich weil die Zusatz-Steuergeräte noch fehlen.
-    zoneColor(r, g, b, mask) {
-      return [0x8E, 0x07, 0x05, 0x03, byte(r), byte(g), byte(b), 0x10, byte(mask) & 0x70];
-    },
+    // Farbe RGB-Zonen: 8E 07 05 03 RR GG BB 10 MM (MM 10/20/40, ODER-verknüpft)
+    // BESTÄTIGT 18.12.2026 für 10, 30, 70 (Fußraum = 10). 20/40: Zusatz-Controller fehlen.
+    zoneColor(r, g, b, mask) { return [0x8E, 0x07, 0x05, 0x03, byte(r), byte(g), byte(b), 0x10, zm(mask)]; },
 
-    // An:  7E 07 04 FF 00 01 02 01 EF
-    // Aus: 7E 07 04 00 00 00 02 01 EF
-    // BESTÄTIGT 18.12.2026: schaltet alles (Leiste und Fußraum)
+    // An/Aus: 7E 07 04 FF 00 01 02 01 EF / 7E 07 04 00 00 00 02 01 EF
+    // BESTÄTIGT 18.12.2026: schaltet alles
     power(on) {
-      return on
-        ? [0x7E, 0x07, 0x04, 0xFF, 0x00, 0x01, 0x02, 0x01, 0xEF]
-        : [0x7E, 0x07, 0x04, 0x00, 0x00, 0x00, 0x02, 0x01, 0xEF];
+      return on ? [0x7E, 0x07, 0x04, 0xFF, 0x00, 0x01, 0x02, 0x01, 0xEF]
+                : [0x7E, 0x07, 0x04, 0x00, 0x00, 0x00, 0x02, 0x01, 0xEF];
     },
 
-    // Helligkeit: 7E 04 01 ii 01 FF 02 01 EF
-    // BESTÄTIGT 18.12.2026: dimmt NUR die Leiste (Sinfonie), Werte 0–100 getestet.
-    // Der Fußraum (Bunt) bleibt dabei gleich hell.
-    brightness(x) {
-      return [0x7E, 0x04, 0x01, byte(x), 0x01, 0xFF, 0x02, 0x01, 0xEF];
-    },
+    // Helligkeit Leiste: 7E 04 01 ii 01 FF 02 01 EF
+    // BESTÄTIGT 18.12.2026 (dimmt nur die Leiste, 0–100)
+    brightness(x) { return [0x7E, 0x04, 0x01, byte(x), 0x01, 0xFF, 0x02, 0x01, 0xEF]; },
 
-    // Helligkeit Bunt-Kanal (RGB-LEDs, mit Zonen): 8E 07 01 ii 00 FF 02 01 MM
-    // UNGETESTET (Quelle: dekompilierte Magic CarLight 1.9.28, App-Bereich 2–100)
-    zoneBrightness(x, mask) {
-      return [0x8E, 0x07, 0x01, byte(x), 0x00, 0xFF, 0x02, 0x01, byte(mask) & 0x70];
-    },
+    // Helligkeit RGB-Zonen: 8E 07 01 ii 00 FF 02 01 MM
+    // UNGETESTET (Decompile, App-Bereich 2–100)
+    zoneBrightness(x, mask) { return [0x8E, 0x07, 0x01, byte(x), 0x00, 0xFF, 0x02, 0x01, zm(mask)]; },
 
-    // Effekt: 7E 07 03 vv 06 FF FF 00 EF
-    // UNGETESTET (MELK-OF21). Effekt-IDs der Sinfonie-Modi noch unbekannt.
-    effect(v) {
-      return [0x7E, 0x07, 0x03, byte(v), 0x06, 0xFF, 0xFF, 0x00, 0xEF];
-    },
+    // Tempo Leiste: 7E 07 02 vv FF FF FF 00 EF
+    // UNGETESTET (Decompile). Ob groß = schnell ist, ist unbekannt.
+    speed(v) { return [0x7E, 0x07, 0x02, byte(v), 0xFF, 0xFF, 0xFF, 0x00, 0xEF]; },
 
-    // Tempo: 7E 07 02 vv 00 00 00 00 EF
-    // UNGETESTET (MELK-OF21). Wertebereich unbekannt.
-    speed(v) {
-      return [0x7E, 0x07, 0x02, byte(v), 0x00, 0x00, 0x00, 0x00, 0xEF];
-    },
+    // Tempo RGB: 8E 03 02 vv MM
+    // UNGETESTET (Decompile)
+    zoneSpeed(v, mask) { return [0x8E, 0x03, 0x02, byte(v), zm(mask)]; },
 
-    // Mikro: 7E 04 07 01/00 FF FF FF 00 EF
-    // UNGETESTET (MELK-OF21)
-    mic(on) {
-      return [0x7E, 0x04, 0x07, on ? 0x01 : 0x00, 0xFF, 0xFF, 0xFF, 0x00, 0xEF];
-    },
+    // Laufeffekt Leiste: 7E 07 03 vv 06 FF FF 00 EF
+    // UNGETESTET (Decompile, IDs 00–E9)
+    effect(v) { return [0x7E, 0x07, 0x03, byte(v), 0x06, 0xFF, 0xFF, 0x00, 0xEF]; },
 
-    // Evtl. Handshake Teil 1: 7E 06 83 hh mm ss dow 00 EF
-    // UNGETESTET. Annahme: Zeit als normale Binärwerte, Wochentag Mo=1 … So=7.
-    // Ob das so stimmt, ist nicht bekannt.
-    handshakeTime(date = new Date()) {
-      const dow = date.getDay() === 0 ? 7 : date.getDay();
-      return [0x7E, 0x06, 0x83, date.getHours(), date.getMinutes(), date.getSeconds(), dow, 0x00, 0xEF];
-    },
+    // RGB-Modus: 8E 04 03 vv 03 MM
+    // UNGETESTET (Decompile, IDs 80–B2)
+    zoneMode(v, mask) { return [0x8E, 0x04, 0x03, byte(v), 0x03, zm(mask)]; },
 
-    // Evtl. Handshake Teil 2: 7E 07 37 FF FF FF 00 FF EF
-    // UNGETESTET
-    handshakeConfirm() {
-      return [0x7E, 0x07, 0x37, 0xFF, 0xFF, 0xFF, 0x00, 0xFF, 0xEF];
-    },
+    // Szene Leiste: 7E 07 31 ss 07 FF FF 00 EF
+    // UNGETESTET (Decompile, Q-Liste)
+    scene(s) { return [0x7E, 0x07, 0x31, byte(s), 0x07, 0xFF, 0xFF, 0x00, 0xEF]; },
+
+    // Musik über Controller-Mikro, Leiste: 7E 07 03 vv 04 FF FF 00 EF (vv 80–87)
+    // UNGETESTET (Decompile)
+    music(v) { return [0x7E, 0x07, 0x03, byte(v), 0x04, 0xFF, 0xFF, 0x00, 0xEF]; },
+
+    // Musik RGB: 8E 04 03 vv 04 MM (vv 80–83)
+    // UNGETESTET (Decompile)
+    zoneMusic(v, mask) { return [0x8E, 0x04, 0x03, byte(v), 0x04, zm(mask)]; },
+
+    // Mikro-Empfindlichkeit: 7E 07 06 vv FF FF FF 00 EF (0–100)
+    // UNGETESTET (Decompile)
+    micSensitivity(v) { return [0x7E, 0x07, 0x06, byte(v), 0xFF, 0xFF, 0xFF, 0x00, 0xEF]; },
+
+    // Startanimation („Effekt-Schalter“): 7E 07 55 xx F0 FF FF 00 EF
+    // xx: Bit0 = Boot-up-Effekt, Bit1 immer 1 → an = 03, aus = 02
+    // UNGETESTET (Decompile). Wird vermutlich im Controller gespeichert.
+    bootEffect(on) { return [0x7E, 0x07, 0x55, on ? 0x03 : 0x02, 0xF0, 0xFF, 0xFF, 0x00, 0xEF]; },
 
     // "7E 07 05..." / "0x7E,0x07" / "7E0705" -> [0x7E, 0x07, 0x05]
     parseHex(str) {
@@ -298,11 +506,331 @@ const Proto = (() => {
       return out;
     },
 
-    toHex(bytes) {
-      return Array.from(bytes, x => x.toString(16).padStart(2, '0').toUpperCase()).join(' ');
-    }
+    toHex(bytes) { return Array.from(bytes, x => x.toString(16).padStart(2, '0').toUpperCase()).join(' '); }
   };
 })();
+const hex2 = v => v.toString(16).padStart(2, '0').toUpperCase();
+
+
+/* =====================================================================
+   DATEN: Effekte, Kombis, RGB-Modi, Szenen, Musik
+   IDs aus der dekompilierten App. Die Farb-Kürzel der Original-Namen
+   (R, G, B, Y, BB, P, W …) sind für die Vorschau geschätzt.
+   ===================================================================== */
+const COL = {
+  R: [255, 0, 0], O: [255, 110, 0], OR: [255, 55, 0], Y: [255, 210, 0], YG: [170, 255, 0],
+  G: [0, 255, 0], T: [0, 255, 170], C: [0, 230, 255], BB: [0, 160, 255], B: [0, 40, 255],
+  P: [160, 0, 255], W: [255, 255, 255], K: [0, 0, 0]
+};
+const COL_DE = {
+  R: 'Rot', O: 'Orange', OR: 'Orangerot', Y: 'Gelb', YG: 'Gelbgrün', G: 'Grün', T: 'Grünblau',
+  C: 'Cyanblau', BB: 'Hellblau', B: 'Blau', P: 'Lila', W: 'Weiß', K: 'Schwarz'
+};
+const RAINBOW = ['R', 'O', 'Y', 'G', 'C', 'B', 'P'];
+const palCols = p => (p === '*' ? RAINBOW : p.split('-')).map(k => COL[k]);
+const palName = p => p === '*' ? 'Bunt' : p === 'R-G-B' ? 'RGB' : p.split('-').map(k => COL_DE[k]).join('-');
+
+// Effekt-Typen: Name, Kategorie, Paar (= Vorwärts/Rückwärts als zwei IDs)
+const FX_TYPES = {
+  auto:       ['Auto-Durchlauf', 'verlauf', false],
+  iris:       ['Regenbogen', 'verlauf', true],
+  trans:      ['Hell-Dunkel', 'verlauf', true],
+  tail:       ['Schweif', 'lauf', true],
+  water:      ['Fließend', 'fluss', true],
+  close:      ['Vorhang', 'vorhang', true],
+  follow:     ['Nachlauf', 'fluss', true],
+  float:      ['Schweben', 'fluss', true],
+  run:        ['Lauflicht', 'lauf', true],
+  colorrun:   ['Lauflicht auf Bunt', 'lauf', true],
+  flow:       ['Strömung', 'fluss', true],
+  brush:      ['Pinsel', 'vorhang', true],
+  brushclose: ['Pinsel-Vorhang', 'vorhang', true],
+  jump:       ['Sprung', 'blitz', false],
+  strobe:     ['Blitz', 'blitz', false],
+  gradient:   ['Farbverlauf', 'verlauf', false],
+  altgrad:    ['Wechselverlauf', 'verlauf', false],
+  horse:      ['Pferderennen', 'lauf', false],
+  energy:     ['Energie', 'verlauf', false],
+  opening:    ['Öffnen', 'spezial', false],
+  pulse:      ['Hell-Dunkel-Lauf', 'spezial', false],
+  stack:      ['Stapeln', 'spezial', false],
+  fade:       ['Übergang', 'spezial', false]
+};
+const NO_PAL_NAME = { auto: 1, iris: 1, gradient: 1, energy: 1, opening: 1 };
+
+// [erste ID, Typ, Farben]
+const FX_DEFS = [
+  [0x00, 'auto', '*'], [0x01, 'iris', '*'],
+  [0x03, 'trans', '*'], [0x05, 'trans', 'R-G-B'], [0x07, 'trans', 'Y-B-P'], [0x09, 'trans', 'R'], [0x0B, 'trans', 'G'],
+  [0x0D, 'trans', 'B'], [0x0F, 'trans', 'BB'], [0x11, 'trans', 'Y'], [0x13, 'trans', 'P'], [0x15, 'trans', 'W'],
+  [0x17, 'tail', '*'], [0x19, 'tail', 'R'], [0x1B, 'tail', 'G'], [0x1D, 'tail', 'B'], [0x1F, 'tail', 'Y'],
+  [0x21, 'tail', 'BB'], [0x23, 'tail', 'P'], [0x25, 'tail', 'W'],
+  [0x27, 'water', '*'], [0x29, 'water', 'R-G-B'], [0x2B, 'water', 'Y-B-P'], [0x2D, 'water', 'R-G'], [0x2F, 'water', 'G-B'],
+  [0x31, 'water', 'Y-B'], [0x33, 'water', 'Y-BB'], [0x35, 'water', 'BB-P'], [0x37, 'water', 'K-W'],
+  [0x39, 'close', '*'], [0x3B, 'close', 'R-G-B'], [0x3D, 'close', 'Y-B-P'], [0x3F, 'close', 'R'], [0x41, 'close', 'G'],
+  [0x43, 'close', 'B'], [0x45, 'close', 'Y'], [0x47, 'close', 'BB'], [0x49, 'close', 'P'], [0x4B, 'close', 'W'],
+  [0x4D, 'follow', '*'], [0x4F, 'follow', 'R-G-B'], [0x51, 'follow', 'Y-B-P'],
+  [0x53, 'float', '*'], [0x55, 'float', 'R-G-B'], [0x57, 'float', 'Y-B-P'],
+  [0x59, 'run', 'R'], [0x5B, 'run', 'G'], [0x5D, 'run', 'B'], [0x5F, 'run', 'Y'], [0x61, 'run', 'BB'], [0x63, 'run', 'P'], [0x65, 'run', 'W'],
+  [0x67, 'run', '*'], [0x69, 'run', 'R-G-B'], [0x6B, 'run', 'Y-B-P'], [0x6D, 'run', 'B-P-BB-Y'], [0x6F, 'run', 'B-G-BB-Y'],
+  [0x71, 'run', 'W-R'], [0x73, 'run', 'R-G'], [0x75, 'run', 'G-B'], [0x77, 'run', 'B-Y'], [0x79, 'run', 'Y-BB'],
+  [0x7B, 'run', 'BB-P'], [0x7D, 'run', 'P-W'], [0x7F, 'run', 'R-W'],
+  [0x81, 'colorrun', 'R'], [0x83, 'colorrun', 'G'], [0x85, 'colorrun', 'B'], [0x87, 'colorrun', 'Y'],
+  [0x89, 'colorrun', 'BB'], [0x8B, 'colorrun', 'P'], [0x8D, 'colorrun', 'W'],
+  [0x8F, 'flow', 'W-R-W'], [0x91, 'flow', 'W-G-W'], [0x93, 'flow', 'W-B-W'], [0x95, 'flow', 'W-Y-W'], [0x97, 'flow', 'W-BB-W'],
+  [0x99, 'flow', 'W-P-W'], [0x9B, 'flow', 'R-W-R'], [0x9D, 'flow', 'G-W-G'], [0x9F, 'flow', 'B-W-B'], [0xA1, 'flow', 'Y-W-Y'],
+  [0xA3, 'flow', 'BB-W-BB'], [0xA5, 'flow', 'P-W-P'],
+  [0xA7, 'run', 'B-G'], [0xA9, 'run', 'R-R-G'], [0xAB, 'run', 'B-R'], [0xAD, 'run', 'Y-Y-BB'], [0xAF, 'run', 'P-Y'],
+  [0xB1, 'run', 'Y-W'], [0xB3, 'run', 'W-Y'],
+  [0xB5, 'brush', '*'], [0xB7, 'brush', 'R-G-B'], [0xB9, 'brush', 'Y-B-P'],
+  [0xBB, 'brushclose', '*'], [0xBD, 'brushclose', 'R-G-B'], [0xBF, 'brushclose', 'Y-B-P'],
+  [0xC1, 'jump', '*'], [0xC2, 'jump', 'R-G-B'], [0xC3, 'jump', 'Y-B-P'],
+  [0xC4, 'strobe', '*'], [0xC5, 'strobe', 'R-G-B'], [0xC6, 'strobe', 'Y-B-P'],
+  [0xC7, 'gradient', '*'],
+  [0xC8, 'altgrad', 'R-Y'], [0xC9, 'altgrad', 'R-P'], [0xCA, 'altgrad', 'G-B'], [0xCB, 'altgrad', 'G-Y'], [0xCC, 'altgrad', 'B-P'],
+  [0xCD, 'horse', 'R'], [0xCE, 'horse', 'G'], [0xCF, 'horse', 'B'], [0xD0, 'horse', 'Y'], [0xD1, 'horse', 'BB'], [0xD2, 'horse', 'P'], [0xD3, 'horse', 'W'],
+  [0xD4, 'energy', '*'],
+  // Sonder-Modi (Gerätename mit Zahl ≥ 21)
+  [0xD5, 'opening', '*'],
+  [0xD6, 'pulse', 'OR'], [0xD7, 'pulse', 'YG'], [0xD8, 'pulse', 'G'], [0xD9, 'pulse', 'T'], [0xDA, 'pulse', 'B'], [0xDB, 'pulse', 'P'], [0xDC, 'pulse', 'R'],
+  [0xDD, 'stack', '*'], [0xDE, 'stack', 'O'], [0xDF, 'stack', 'YG'], [0xE0, 'stack', 'G'], [0xE1, 'stack', 'C'], [0xE2, 'stack', 'B'], [0xE3, 'stack', 'P'], [0xE4, 'stack', 'R'],
+  [0xE5, 'gradient', '*'], [0xE6, 'fade', '*'], [0xE7, 'fade', 'R-P'], [0xE8, 'fade', 'Y-W'], [0xE9, 'fade', 'Y-O']
+];
+
+const FX = FX_DEFS.map(([id, type, pal]) => {
+  const [de, cat, pair] = FX_TYPES[type];
+  let name = NO_PAL_NAME[type] ? de : de + ' ' + palName(pal);
+  if (id === 0xE5) name = 'Farbverlauf 2';
+  if (id === 0xE6) name = 'Übergang Bunt';
+  return { key: 'fx' + id, ids: pair ? [id, id + 1] : [id], type, cols: palCols(pal), name, cat: id >= 0xD5 ? 'spezial' : cat };
+});
+const FX_BY_ID = {};
+for (const e of FX) e.ids.forEach((id, dir) => { FX_BY_ID[id] = { e, dir }; });
+
+const FX_CATS = [['alle', 'Alle'], ['verlauf', 'Verlauf'], ['lauf', 'Lauflicht'], ['fluss', 'Fließen'],
+  ['vorhang', 'Vorhang'], ['blitz', 'Blitz'], ['spezial', 'Spezial']];
+
+// Die 25 Modi der Original-App: [Name, RGB-Befehle [vv, Maske], Leisten-Effekt-ID]
+const KOMBIS = [
+  ['Ocean Blue', [[0x82, 0x10], [0x81, 0x60]], 0x00], ['Fire Red', [[0x80, 0x10], [0x84, 0x60]], 0x02],
+  ['Red Moon', [[0x86, 0x10], [0x80, 0x60]], 0xC1], ['Purple Sky', [[0x85, 0x10], [0x81, 0x60]], 0x39],
+  ['Dawn Blue', [[0x8D, 0x10], [0x84, 0x60]], 0x3B], ['Sun Yellow', [[0xA3, 0x10], [0xB1, 0x60]], 0x3D],
+  ['Jungle Green', [[0x98, 0x10], [0x8C, 0x60]], 0x03], ['Lucky Purple', [[0x90, 0x10], [0x99, 0x60]], 0x05],
+  ['Rainbow Shine', [[0xA2, 0x70]], 0x07], ['Dancing Bar', [[0x95, 0x70]], 0x27],
+  ['Blue Night', [[0x8D, 0x70]], 0x29], ['Golden Time', [[0xB2, 0x70]], 0x2B],
+  ['Coffee Time', [[0x8E, 0x70]], 0x8F], ['Flaming Cyan', [[0x83, 0x10], [0xB1, 0x60]], 0x91],
+  ['Purple Shine', [[0x95, 0x10], [0x90, 0x60]], 0x93], ['Yellow Step', [[0xA3, 0x10], [0xB2, 0x60]], 0x17],
+  ['Color Life', [[0xB1, 0x10], [0x8A, 0x60]], 0x19], ['Green Rise', [[0x8C, 0x10], [0x97, 0x60]], 0x1B],
+  ['Cloud Cover', [[0x9C, 0x10], [0x99, 0x60]], 0x59], ['Dance Purple', [[0x9A, 0x10], [0x9B, 0x60]], 0x5D],
+  ['Latin Show', [[0x95, 0x10], [0x96, 0x60]], 0x61], ['Blue Eye', [[0xB2, 0x10], [0x94, 0x60]], 0x5A],
+  ['Sunset Light', [[0x99, 0x10], [0x98, 0x60]], 0x5E], ['Danger Love', [[0xA1, 0x10], [0xA2, 0x60]], 0x62],
+  ['Accumulation of Emotions', [[0x91, 0x10], [0x81, 0x60]], 0xDE]
+];
+
+// RGB-Modi (Bunt-Kanal): [ID, Name, Vorschau-Typ, Farben]
+const BUNT = [
+  [0x80, 'Rot', 'static', 'R'], [0x81, 'Blau', 'static', 'B'], [0x82, 'Grün', 'static', 'G'], [0x83, 'Cyan', 'static', 'C'],
+  [0x84, 'Gelb', 'static', 'Y'], [0x85, 'Lila', 'static', 'P'], [0x86, 'Weiß', 'static', 'W'],
+  [0x8A, '7-Farben-Atmen', 'breathe', '*'],
+  [0x8C, 'Verlauf Grün', 'breathe', 'G'], [0x8D, 'Verlauf Blau', 'breathe', 'B'], [0x8E, 'Verlauf Gelb', 'breathe', 'Y'],
+  [0x90, 'Verlauf Lila', 'breathe', 'P'], [0x91, 'Verlauf Weiß', 'breathe', 'W'],
+  [0x94, 'Grün-Blau-Verlauf', 'fade', 'G-B'],
+  [0x95, '7-Farben-Blitz', 'flash', '*'],
+  [0x96, 'Blitz Rot', 'flash', 'R'], [0x97, 'Blitz Grün', 'flash', 'G'], [0x98, 'Blitz Blau', 'flash', 'B'],
+  [0x99, 'Blitz Gelb', 'flash', 'Y'], [0x9A, 'Blitz Cyan', 'flash', 'C'], [0x9B, 'Blitz Lila', 'flash', 'P'], [0x9C, 'Blitz Weiß', 'flash', 'W'],
+  [0xA1, 'Dreifarb-Blitz', 'flash', 'R-G-B'], [0xA2, '7-Farben-Rot-Atmen', 'breathe', '*'],
+  [0xA3, 'Gelb-Weiß-Fade', 'fade', 'Y-W'], [0xB1, 'Weiß-Blau-Fade', 'fade', 'W-B'], [0xB2, 'Gelb-Lila-Rot-Sprung', 'jump', 'Y-P-R']
+].map(([id, name, type, pal]) => ({ id, name, type, cols: palCols(pal) }));
+const BUNT_BY_ID = {};
+for (const b of BUNT) BUNT_BY_ID[b.id] = b;
+
+const MUSIC_STRIP = [[0x80, 'Energie 1'], [0x81, 'Rhythmus 1'], [0x82, 'Spektrum 1'], [0x83, 'Rollen 1'],
+  [0x84, 'Energie 2'], [0x85, 'Rhythmus 2'], [0x86, 'Spektrum 2'], [0x87, 'Rollen 2']];
+const MUSIC_RGB = [[0x80, 'Klassik'], [0x81, 'Sanft'], [0x82, 'Dynamisch'], [0x83, 'Disco']];
+
+// Szenen (Q-Liste): [ID, Name, Emoji, Symbol-Farben]
+const SCENES = [
+  [0x04, 'Kerzenlicht', '🕯️', '#ff9a3c', '#5a1e00'], [0x05, 'Feuerwerk', '🎆', '#ff3b6b', '#3b5bff'],
+  [0x08, 'Sternenhimmel', '✨', '#2a3a8b', '#05060f'], [0x09, 'Romantisch', '💕', '#ff4f9a', '#6b0f3a'],
+  [0x0A, 'Disco', '🪩', '#ff00d4', '#00b8d4'], [0x0D, 'Weihnachten', '🎄', '#e3262f', '#1f8b3a'],
+  [0x0E, 'Fließend', '〰️', '#00c8ff', '#7a5cff'], [0x10, 'Ozean', '🌊', '#0057ff', '#00c9b0'],
+  [0x11, 'Wald', '🌲', '#1f7a35', '#9bd630'], [0x12, 'Lesen', '📖', '#d9b16a', '#6b4e1a'],
+  [0x14, 'Bunt', '🌈', '#ff3b3b', '#3b7aff'], [0x15, 'Sanft', '☁️', '#8f9cf5', '#d58ce8'],
+  [0x16, 'Hochzeit', '💍', '#e9d9e0', '#c27a92'], [0x17, 'Schnee', '❄️', '#bfe3ff', '#3a8ccf'],
+  [0x18, 'Feuer', '🔥', '#ff3b00', '#ffb300'], [0x19, 'Blitz', '⚡', '#f5e663', '#5a4cff'],
+  [0x1C, 'Warnung', '⚠️', '#ff2d2d', '#ff9500'], [0x96, 'Zeitmaschine', '⏳', '#7a5cff', '#00b8d4'],
+  [0x98, 'Zeitmaschine 2', '⌛', '#00b8d4', '#7a5cff'], [0x9A, 'Meteor', '☄️', '#9fb4ff', '#1b2a8b'],
+  [0x9B, 'Meteor 2', '☄️', '#ffb36b', '#c2185b'], [0x9C, 'Feuerwerk-Show', '🎇', '#ffd23b', '#d63bff']
+];
+const SCENE_BY_ID = {};
+for (const s of SCENES) SCENE_BY_ID[s[0]] = s;
+
+
+/* =====================================================================
+   VORSCHAU (Annäherung!)
+   Rechnet für jede LED eine Farbe aus Zeit + Position. Wie die Effekte
+   am Auto wirklich aussehen, ist nicht bekannt, das hier ist geschätzt.
+   ===================================================================== */
+function hsv2rgb(h, s, v) {
+  const i = Math.floor(h * 6), f = h * 6 - i, p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+  const m = [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][((i % 6) + 6) % 6];
+  return [m[0] * 255, m[1] * 255, m[2] * 255];
+}
+
+const Fx = (() => {
+  const BLACK = [0, 0, 0];
+  const fr = x => x - Math.floor(x);
+  const cl = x => x < 0 ? 0 : x > 1 ? 1 : x;
+  const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+  const pick = (cols, i) => cols[((i % cols.length) + cols.length) % cols.length];
+  const ss = k => k * k * (3 - 2 * k);
+  const blend = (cols, u) => { const i = Math.floor(u); return mix(pick(cols, i), pick(cols, i + 1), ss(fr(u))); };
+  const hue = h => hsv2rgb(fr(h), 1, 1);
+  // Farbe eines Durchgangs: mehrere Farben reihum, eine Farbe abwechselnd an/aus
+  const passCol = (cols, k) => cols.length > 1 ? pick(cols, k) : (k % 2 ? BLACK : cols[0]);
+  const AUTO = ['iris', 'tail', 'water', 'close', 'jump', 'run', 'brush'];
+  const TAU = Math.PI * 2;
+
+  function px(type, cols, t, x, rev) {
+    const X = rev ? 1 - x : x;            // Laufrichtung
+    const e = Math.abs(x - 0.5) * 2;      // 0 = Mitte, 1 = Rand
+    switch (type) {
+      case 'auto': return px(AUTO[Math.floor(t / 4) % AUTO.length], cols, t, x, rev);
+      case 'iris': return hue(X * 0.8 - t * 0.25);
+      case 'trans': { const w = 0.5 + 0.5 * Math.sin(TAU * (X * 1.2 - t * 0.5)); return mul(pick(cols, Math.floor(t * 0.3)), 0.04 + 0.96 * w * w); }
+      case 'tail': { const L = 0.4, p = t * 0.55, d = fr(p) * (1 + L) - X; return d >= 0 && d < L ? mul(pick(cols, Math.floor(p)), Math.pow(1 - d / L, 1.6)) : BLACK; }
+      case 'water': return blend(cols, (X * 1.6 - t * 0.45) * cols.length);
+      case 'flow': return blend(cols, (X * 2 - t * 0.5) * cols.length);
+      case 'close': case 'brushclose': {
+        const p = t * 0.45, k = Math.floor(p), soft = type === 'brushclose' ? 0.25 : 0.03;
+        const pos = rev ? e : 1 - e;      // rückwärts = Vorhang auf (aus der Mitte)
+        return mix(passCol(cols, k - 1), passCol(cols, k), cl((fr(p) * (1 + soft) - pos) / soft));
+      }
+      case 'brush': { const p = t * 0.45, k = Math.floor(p); return mix(passCol(cols, k - 1), passCol(cols, k), cl((fr(p) * 1.25 - X) / 0.25)); }
+      case 'follow': { const p = t * 0.5, d = fr(p) * 1.45 - X; if (d < 0 || d >= 0.45) return BLACK;
+        return mul(pick(cols, Math.floor(p) + Math.floor(d / 0.09)), 1 - (d % 0.09) / 0.09 * 0.5); }
+      case 'float': { const u = Math.sin(X * 4 + t * 0.8) * 0.8 + Math.sin(X * 7 - t * 0.5) * 0.6 + t * 0.25;
+        const b = 0.55 + 0.45 * Math.sin(X * 9 - t * 1.3); return mul(blend(cols, u * 1.5), 0.3 + 0.7 * b * b); }
+      case 'run': { const s = X * 5 - t * 0.9, gap = cols.length === 1 ? 0.5 : 0.2; return fr(s) < 1 - gap ? pick(cols, Math.floor(s)) : BLACK; }
+      case 'colorrun': return fr(X * 2.5 - t * 0.8) < 0.3 ? cols[0] : mul(hue(X * 0.7 + t * 0.1), 0.35);
+      case 'jump': return pick(cols, Math.floor(t * 1.4));
+      case 'strobe': { const s = t * 5; return fr(s) < 0.35 ? pick(cols, Math.floor(s / 3)) : BLACK; }
+      case 'gradient': case 'fade': return blend(cols, t * 0.45);
+      case 'altgrad': { const k = 0.5 - 0.5 * Math.cos(t * 1.6); return Math.floor(x * 10) % 2 ? mix(cols[0], cols[1], k) : mix(cols[1], cols[0], k); }
+      case 'horse': { let best = 0; const sp = [0.31, 0.43, 0.57];
+        for (let j = 0; j < 3; j++) { const d = fr(t * sp[j] + j * 0.33) * 1.15 - X; if (d >= 0 && d < 0.12) best = Math.max(best, Math.pow(1 - d / 0.12, 2)); }
+        return mul(cols[0], best); }
+      case 'energy': { const w = fr(e * 1.4 - t * 0.7); return mul(hue(e * 0.4 - t * 0.15), w > 0.55 ? 0 : Math.pow(1 - w / 0.55, 1.5)); }
+      case 'opening': { const p = fr(t * 0.35); return e <= p ? hue(e * 0.6 - t * 0.2) : BLACK; }
+      case 'pulse': { const head = fr(t * 0.45) * 1.5 - 0.25, b = cl(1 - Math.abs(X - head) / 0.22); return mul(cols[0], b * b); }
+      case 'stack': {
+        const N = 8, size = 1 / N, ph = fr(t * 0.08), n = Math.floor(ph * N), m = fr(ph * N);
+        if (X >= 1 - n * size) return pick(cols, Math.floor((1 - X) / size));
+        const pos = m * (1 - n * size) - size * (1 - m);
+        return X >= pos && X < pos + size ? pick(cols, n) : BLACK;
+      }
+      // RGB-Modi (ganze Leiste einfarbig)
+      case 'static': return cols[0];
+      case 'breathe': { const b = 0.5 - 0.5 * Math.cos(TAU * t * 0.5); return mul(pick(cols, Math.floor(t * 0.5)), 0.05 + 0.95 * b); }
+      case 'flash': { const s = t * 3; return fr(s) < 0.4 ? pick(cols, Math.floor(s)) : BLACK; }
+      default: return cols[0];
+    }
+  }
+
+  function render(spec, t, n) {
+    const out = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = spec.uniform ? 0.5 : (n > 1 ? i / (n - 1) : 0);
+      out[i] = px(spec.type, spec.cols, t, x, spec.rev);
+    }
+    return out;
+  }
+  return { render };
+})();
+
+const Preview = {
+  minis: new Map(),     // canvas -> spec
+  visible: new Set(),
+  main: null,           // { canvas, spec }
+  t: 0, last: 0, factor: 1,
+  io: null,
+
+  init() {
+    if ('IntersectionObserver' in window) {
+      this.io = new IntersectionObserver(entries => {
+        for (const en of entries) en.isIntersecting ? this.visible.add(en.target) : this.visible.delete(en.target);
+      });
+    }
+    const loop = now => {
+      requestAnimationFrame(loop);
+      if (document.hidden || now - this.last < 33) return;
+      const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
+      this.last = now;
+      this.t += dt * this.factor;
+      this.draw();
+    };
+    requestAnimationFrame(loop);
+  },
+
+  setSpeed(v) { this.factor = 0.35 + (v / 100) * 1.6; },
+
+  attach(canvas, spec) {
+    canvas.width = 184; canvas.height = 24;
+    this.minis.set(canvas, spec);
+    if (this.io) this.io.observe(canvas); else this.visible.add(canvas);
+  },
+
+  detachWithin(root) {
+    for (const c of root.querySelectorAll('canvas')) {
+      this.minis.delete(c); this.visible.delete(c);
+      if (this.io) this.io.unobserve(c);
+    }
+  },
+
+  specRev(spec) {
+    // Effektlisten folgen dem Richtungs-Schalter
+    return spec.entry ? (spec.entry.ids.length > 1 && state.fxDir === 1) : !!spec.rev;
+  },
+
+  draw() {
+    for (const c of this.visible) {
+      const spec = this.minis.get(c);
+      if (!spec) continue;
+      const ctx = c.getContext('2d');
+      const n = 16, w = c.width, h = c.height, gw = w / n;
+      const px = Fx.render({ type: spec.type, cols: spec.cols, rev: this.specRev(spec), uniform: spec.uniform }, this.t, n);
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < n; i++) {
+        const p = px[i];
+        ctx.fillStyle = `rgb(${p[0] | 0},${p[1] | 0},${p[2] | 0})`;
+        ctx.fillRect(i * gw + 1, 0, gw - 2, h);
+      }
+    }
+    const m = this.main;
+    if (m && m.spec && m.canvas.offsetParent !== null) {
+      const c = m.canvas, dpr = Math.min(2, window.devicePixelRatio || 1);
+      const W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
+      if (!W) return;
+      if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+      const ctx = c.getContext('2d');
+      const n = 36, gw = W / n, r = Math.min(gw * 0.34, H * 0.2);
+      const px = Fx.render({ type: m.spec.type, cols: m.spec.cols, rev: this.specRev(m.spec), uniform: m.spec.uniform }, this.t, n);
+      ctx.clearRect(0, 0, W, H);
+      for (let i = 0; i < n; i++) {
+        const p = px[i], lum = p[0] + p[1] + p[2];
+        const col = lum < 12 ? '#16181c' : `rgb(${p[0] | 0},${p[1] | 0},${p[2] | 0})`;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = lum < 12 ? 0 : H * 0.45;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(gw * (i + 0.5), H / 2, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+    }
+  }
+};
 
 
 /* =====================================================================
@@ -310,55 +838,71 @@ const Proto = (() => {
    ===================================================================== */
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
 function withTimeout(promise, ms, what) {
   let t;
-  return Promise.race([
-    promise,
-    new Promise((_, rej) => { t = setTimeout(() => rej(new Error(what + ': Zeitüberschreitung')), ms); })
-  ]).finally(() => clearTimeout(t));
+  return Promise.race([promise, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(what + ': Zeitüberschreitung')), ms); })])
+    .finally(() => clearTimeout(t));
 }
-
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
+function hexToRgb(hex) { const n = parseInt(String(hex).slice(1), 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function rgbToHex(r, g, b) { return '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); }
+function buzz() { try { if (navigator.vibrate) navigator.vibrate(8); } catch (_) {} }
 
 // localStorage, alle Zugriffe abgesichert
 const Store = {
   get(key, fallback) {
-    try {
-      const v = localStorage.getItem('ambi.' + key);
-      return v === null ? fallback : JSON.parse(v);
-    } catch (e) { return fallback; }
+    try { const v = localStorage.getItem('ambi.' + key); return v === null ? fallback : JSON.parse(v); }
+    catch (e) { return fallback; }
   },
-  set(key, value) {
-    try { localStorage.setItem('ambi.' + key, JSON.stringify(value)); } catch (e) { /* voll oder gesperrt */ }
-  }
+  set(key, value) { try { localStorage.setItem('ambi.' + key, JSON.stringify(value)); } catch (e) { /* voll oder gesperrt */ } }
 };
+
+let toastTimer = null;
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// Bestätigungsdialog (eigener, kein window.confirm)
+function ask(title, text, okLabel) {
+  return new Promise(resolve => {
+    $('sheetTitle').textContent = title;
+    $('sheetText').textContent = text;
+    $('sheetOk').textContent = okLabel || 'OK';
+    $('sheet').hidden = false;
+    const done = v => { $('sheet').hidden = true; $('sheetOk').onclick = $('sheetCancel').onclick = $('sheet').onclick = null; resolve(v); };
+    $('sheetOk').onclick = () => done(true);
+    $('sheetCancel').onclick = () => done(false);
+    $('sheet').onclick = e => { if (e.target === $('sheet')) done(false); };
+  });
+}
 
 
 /* =====================================================================
    LOG
    ===================================================================== */
 const Log = {
-  lines: [],
-  max: 500,
+  lines: [], max: 500,
   stamp() {
-    const d = new Date();
-    const p = (n, l = 2) => String(n).padStart(l, '0');
+    const d = new Date(), p = (n, l = 2) => String(n).padStart(l, '0');
     return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
   },
   add(type, text) {
     const line = `${this.stamp()} ${type.padEnd(4)} ${text}`;
     this.lines.push(line);
-    const el = $('log');
-    const div = document.createElement('div');
-    div.className = type;
-    div.textContent = line;
-    el.appendChild(div);
-    while (this.lines.length > this.max) { this.lines.shift(); el.firstChild && el.removeChild(el.firstChild); }
-    el.scrollTop = el.scrollHeight;
+    const box = $('log');
+    const div = el('div', type, line);
+    box.appendChild(div);
+    while (this.lines.length > this.max) { this.lines.shift(); if (box.firstChild) box.removeChild(box.firstChild); }
+    box.scrollTop = box.scrollHeight;
   },
   clear() { this.lines = []; $('log').textContent = ''; }
 };
@@ -368,42 +912,49 @@ const log = (type, text) => Log.add(type, text);
 /* =====================================================================
    BLUETOOTH
    ===================================================================== */
-// Volle 128-bit-UUIDs als Text (klein geschrieben). Bluefy lehnt kurze
-// Zahlen wie 0xfff0 offenbar ab, Chrome nimmt beides.
+// Volle 128-bit-UUIDs als Text: Bluefy lehnt kurze Zahlen wie 0xfff0 ab.
 const SERVICE     = '0000fff0-0000-1000-8000-00805f9b34fb';
 const CHAR_WRITE  = '0000fff3-0000-1000-8000-00805f9b34fb';
 const CHAR_NOTIFY = '0000fff4-0000-1000-8000-00805f9b34fb';
 
-// Timing aus dem Projektwissen (Metrolist)
 const DELAY_BEFORE_DISCOVERY = 400;
 const DELAY_BEFORE_FIRST_CMD = 150;
 const GAP_MS = 60;
 const MAX_RETRIES = 3;
 
 const BLE = {
-  device: null,
-  writeChar: null,
-  notifyChar: null,
-  ready: false,
-  busy: false,
-  manualDisconnect: false,
-  hasConnectedBefore: false,
-  noOptionalServices: false,
+  device: null, writeChar: null, notifyChar: null,
+  ready: false, busy: false, manualDisconnect: false,
+  hasConnectedBefore: false, noOptionalServices: false,
+  dropped: false, fromKnown: false,
 
   supported() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); },
+  isConnected() { return this.ready && !!this.writeChar && !!this.device && this.device.gatt.connected; },
 
-  isConnected() {
-    return this.ready && !!this.writeChar && !!this.device && this.device.gatt.connected;
+  // Schon einmal erlaubtes Gerät ohne Auswahlfenster holen (nur wo der Browser
+  // getDevices() kann, sonst null). Experimentell.
+  async known() {
+    try {
+      if (!navigator.bluetooth || typeof navigator.bluetooth.getDevices !== 'function') return null;
+      const list = await navigator.bluetooth.getDevices();
+      return list.find(d => (d.name || '').indexOf('MHRS') === 0) || null;
+    } catch (e) { return null; }
   },
 
-  // Nur aus einem Button-Klick aufrufen (Browser-Vorgabe).
-  // 1. Versuch mit optionalServices. Lehnt der Browser sofort ab (kein
-  // Abbruch durch dich), kommt ein 2. Versuch ohne optionalServices.
+  adopt(dev, fromKnown) {
+    if (this.device && this.device !== dev) this.device.removeEventListener('gattserverdisconnected', onDisconnected);
+    this.device = dev;
+    this.fromKnown = !!fromKnown;
+    this.hasConnectedBefore = false;
+    dev.addEventListener('gattserverdisconnected', onDisconnected);
+  },
+
+  // Nur aus einem Tipp heraus aufrufen (Browser-Vorgabe).
+  // 1. Versuch mit optionalServices; lehnt der Browser sofort ab, 2. Versuch ohne.
   async request(acceptAll) {
     const base = acceptAll ? { acceptAllDevices: true } : { filters: [{ namePrefix: 'MHRS' }] };
     const opts = Object.assign({}, base, { optionalServices: [SERVICE] });
     log('INFO', 'Gerätesuche ' + (acceptAll ? '(alle Geräte)' : '(Name beginnt mit MHRS)'));
-    log('INFO', 'Optionen: ' + JSON.stringify(opts));
     this.noOptionalServices = false;
     let dev;
     const t0 = Date.now();
@@ -413,16 +964,11 @@ const BLE = {
       const ms = Date.now() - t0;
       if (isUserCancel(e) || ms > 1000) throw e;
       log('ERR', `Gerätesuche nach ${ms} ms abgelehnt: ${errText(e)}`);
-      log('INFO', 'Zweiter Versuch ohne optionalServices: ' + JSON.stringify(base));
+      log('INFO', 'Zweiter Versuch ohne optionalServices');
       dev = await navigator.bluetooth.requestDevice(base);
       this.noOptionalServices = true;
     }
-    if (this.device && this.device !== dev) {
-      this.device.removeEventListener('gattserverdisconnected', onDisconnected);
-    }
-    this.device = dev;
-    this.hasConnectedBefore = false;
-    dev.addEventListener('gattserverdisconnected', onDisconnected);
+    this.adopt(dev, false);
     log('INFO', 'Gewählt: ' + (dev.name || '(ohne Namen)') + ' id=' + dev.id);
     return dev;
   },
@@ -430,10 +976,7 @@ const BLE = {
   async connect() {
     const dev = this.device;
     if (!dev) throw new Error('Kein Gerät gewählt');
-    this.ready = false;
-    this.writeChar = null;
-    this.notifyChar = null;
-    this.manualDisconnect = false;
+    this.ready = false; this.writeChar = null; this.notifyChar = null; this.manualDisconnect = false;
 
     let server = null, lastErr = null;
     for (let i = 1; i <= 3 && !server; i++) {
@@ -449,17 +992,12 @@ const BLE = {
     if (!server) throw lastErr || new Error('Verbinden fehlgeschlagen');
 
     await sleep(DELAY_BEFORE_DISCOVERY);
-
     const service = await withTimeout(server.getPrimaryService(SERVICE), 8000, 'Service FFF0 suchen');
     log('INFO', 'Service FFF0 gefunden');
-
-    // Zum Reverse Engineering: alle Characteristics des Service ins Log
     try {
       const chars = await service.getCharacteristics();
       for (const c of chars) log('INFO', 'Characteristic ' + shortUuid(c.uuid) + ' ' + propsText(c.properties));
-    } catch (e) {
-      log('INFO', 'Characteristics-Liste nicht lesbar: ' + errText(e));
-    }
+    } catch (e) { log('INFO', 'Characteristics-Liste nicht lesbar: ' + errText(e)); }
 
     this.writeChar = await service.getCharacteristic(CHAR_WRITE);
     log('INFO', 'Schreiben auf FFF3 ' + propsText(this.writeChar.properties));
@@ -471,12 +1009,8 @@ const BLE = {
         await n.startNotifications();
         this.notifyChar = n;
         log('INFO', 'Notifications von FFF4 abonniert');
-      } else {
-        log('INFO', 'FFF4 vorhanden, aber ohne Notify ' + propsText(n.properties));
-      }
-    } catch (e) {
-      log('INFO', 'FFF4 nicht verfügbar: ' + errText(e));
-    }
+      } else log('INFO', 'FFF4 ohne Notify ' + propsText(n.properties));
+    } catch (e) { log('INFO', 'FFF4 nicht verfügbar: ' + errText(e)); }
 
     await sleep(DELAY_BEFORE_FIRST_CMD);
     this.ready = true;
@@ -489,14 +1023,13 @@ const BLE = {
     const data = new Uint8Array(bytes);
     let firstErr = null;
     if (typeof c.writeValueWithoutResponse === 'function') {
-      try { await c.writeValueWithoutResponse(data); return 'ohne Antwort'; }
-      catch (e) { firstErr = e; }
+      try { await c.writeValueWithoutResponse(data); return 'ohne Antwort'; } catch (e) { firstErr = e; }
     }
     if (typeof c.writeValueWithResponse === 'function') {
       await c.writeValueWithResponse(data);
       return 'mit Antwort' + (firstErr ? ' (ohne Antwort fehlgeschlagen)' : '');
     }
-    await c.writeValue(data); // ältere Browser
+    await c.writeValue(data);
     return 'writeValue';
   },
 
@@ -507,8 +1040,6 @@ const BLE = {
   }
 };
 
-// Fehler lesbar machen, auch wenn der Browser kein echtes Error-Objekt
-// liefert (Bluefy lehnt z. B. mit undefined oder einem Text ab).
 function errText(e) {
   if (e === undefined) return 'undefined (kein Fehlerobjekt)';
   if (e === null) return 'null (kein Fehlerobjekt)';
@@ -518,7 +1049,6 @@ function errText(e) {
   try { if (e.name) parts.push('name=' + e.name); } catch (_) {}
   try { if (e.message) parts.push('message=' + e.message); } catch (_) {}
   try { if (e.code !== undefined) parts.push('code=' + e.code); } catch (_) {}
-  try { parts.push('String=' + String(e)); } catch (_) {}
   try {
     const keys = Object.getOwnPropertyNames(e).filter(k => k !== 'stack');
     const j = JSON.stringify(e, keys);
@@ -526,57 +1056,44 @@ function errText(e) {
   } catch (_) {}
   return parts.join(' | ') || '(leer)';
 }
-
-// Abbruch durch dich (Auswahlfenster geschlossen) ist kein Fehler
-function isUserCancel(e) {
-  return !!(e && typeof e === 'object' && e.name === 'NotFoundError');
-}
-
-function shortUuid(uuid) {
-  const m = /^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/i.exec(uuid);
-  return m ? m[1].toUpperCase() : uuid;
-}
-
-function propsText(p) {
-  const names = ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'];
-  return '[' + names.filter(n => p && p[n]).join(', ') + ']';
-}
+function isUserCancel(e) { return !!(e && typeof e === 'object' && e.name === 'NotFoundError'); }
+function shortUuid(uuid) { const m = /^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/i.exec(uuid); return m ? m[1].toUpperCase() : uuid; }
+function propsText(p) { return '[' + ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].filter(n => p && p[n]).join(', ') + ']'; }
 
 function onNotify(ev) {
   const v = ev.target.value;
-  const bytes = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
-  log('RX', Proto.toHex(bytes));
+  log('RX', Proto.toHex(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)));
 }
 
 function onDisconnected() {
-  BLE.ready = false;
-  BLE.writeChar = null;
-  BLE.notifyChar = null;
+  BLE.ready = false; BLE.writeChar = null; BLE.notifyChar = null;
   Queue.clear();
   if (BLE.manualDisconnect) {
     log('INFO', 'Getrennt (von dir)');
-    setStatus('Getrennt', '');
+    BLE.dropped = false;
   } else {
     log('ERR', 'Verbindung abgebrochen');
-    setStatus('Verbindung weg', 'error');
+    BLE.dropped = true;
+    toast('Verbindung weg – oben auf „Neu verbinden“ tippen');
+    try { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch (_) {}
   }
-  updateButtons();
+  renderConn();
 }
 
 
 /* =====================================================================
-   WARTESCHLANGE
-   60 ms Abstand, bis zu 3 Wiederholungen.
+   WARTESCHLANGE: 60 ms Abstand, bis zu 3 Wiederholungen.
    key: gleiche, noch nicht gesendete Befehle werden ersetzt
-   (z. B. beim Ziehen am Schieberegler), statt sich zu stapeln.
+   (z. B. beim Ziehen am Farbrad), statt sich zu stapeln.
    ===================================================================== */
+let lastNotConnToast = 0;
 const Queue = {
-  items: [],
-  running: false,
+  items: [], running: false,
 
   add(bytes, label, key) {
     if (!BLE.isConnected()) {
       log('INFO', `Nicht verbunden, nicht gesendet: ${label} (${Proto.toHex(bytes)})`);
+      if (Date.now() - lastNotConnToast > 4000) { lastNotConnToast = Date.now(); toast('Nicht verbunden – oben auf „Verbinden“ tippen'); }
       return;
     }
     if (key) {
@@ -611,410 +1128,1018 @@ const Queue = {
             const mode = await BLE.write(it.bytes);
             log('TX', `${hex}  · ${it.label} · ${mode}`);
             sent = true;
-          } catch (e) {
-            log('ERR', `${hex}  · ${it.label} · ${errText(e)}`);
-          }
+          } catch (e) { log('ERR', `${hex}  · ${it.label} · ${errText(e)}`); }
         }
         if (!sent) log('ERR', 'Aufgegeben: ' + it.label);
         await sleep(GAP_MS);
       }
-    } finally {
-      this.running = false;
-    }
+    } finally { this.running = false; }
   }
 };
 
 
 /* =====================================================================
-   ZUSTAND
+   EINRICHTUNG + ZUSTAND
    ===================================================================== */
-const ZONE_BITS = { mitte: Proto.ZONE.MITTE, tueren: Proto.ZONE.TUEREN, hinten: Proto.ZONE.HINTEN };
-const ALL_RGB = Proto.ZONE.MITTE | Proto.ZONE.TUEREN | Proto.ZONE.HINTEN; // 0x70
+const ZBITS = [0x10, 0x20, 0x40];
+const SETUP_ITEMS = [
+  { key: 'strip', title: 'Lichtleiste', def: 'Leiste', tag: 'Sinfonie',
+    sub: 'Digitale LED-Leisten mit Laufeffekten, z. B. am Armaturenbrett. Alle Leisten laufen gemeinsam.' },
+  { key: 0x10, title: 'Fußraum / Mitte', def: 'Fußraum', tag: 'RGB · Zone 1',
+    sub: 'Einfarbige RGB-LEDs am Haupt-Controller.' },
+  { key: 0x20, title: 'Türen', def: 'Türen', tag: 'RGB · Zone 2',
+    sub: 'Einfarbige RGB-LEDs in den Türen (Zusatz-Controller nötig).' },
+  { key: 0x40, title: 'Hinten', def: 'Hinten', tag: 'RGB · Zone 3',
+    sub: 'Einfarbige RGB-LEDs hinten (Zusatz-Controller nötig).' }
+];
 
-// Auswahl: strip = digitale Leiste (7E), mask = RGB-Zonen (8E)
-// Ältere Versionen speicherten nur zoneMask (0 = "Alle" = nur 7E).
-function normSel(x) {
-  if (x && typeof x === 'object' && 'strip' in x) {
-    return { strip: !!x.strip, mask: (Number(x.mask) || 0) & ALL_RGB };
-  }
-  const m = (Number(x && typeof x === 'object' ? x.mask : x) || 0) & ALL_RGB;
-  return m ? { strip: false, mask: m } : { strip: true, mask: ALL_RGB };
+function normConfig(c) {
+  if (!c || typeof c !== 'object') return null;
+  const zones = Array.isArray(c.zones) ? c.zones.map(Number).filter(z => ZBITS.indexOf(z) >= 0) : [];
+  const names = Object.assign({}, c.names || {});
+  return { strip: !!c.strip, zones, names };
+}
+
+let config = normConfig(Store.get('config', null));
+const cfgMask = () => config ? config.zones.reduce((m, z) => m | z, 0) : 0;
+const nameOf = k => {
+  const n = config && config.names && config.names[k];
+  if (n && String(n).trim()) return String(n).trim();
+  const it = SETUP_ITEMS.find(i => i.key === k);
+  return it ? it.def : String(k);
+};
+
+const settings = Object.assign({ allDevices: Store.get('optAllDevices', false), replay: true }, Store.get('settings', {}));
+
+// Alte Favoriten der Testseite übernehmen (nur Farben)
+function loadFavs() {
+  const f = Store.get('favs', null);
+  if (Array.isArray(f)) return f;
+  const old = Store.get('favorites', []);
+  return Array.isArray(old) ? old.filter(o => o && o.hex).map(o => ({ t: 'color', hex: o.hex, strip: !!o.strip, mask: (Number(o.mask) || 0) & 0x70 })) : [];
 }
 
 const state = {
+  tab: Store.get('tab', 'licht'),
   color: Store.get('color', '#ff0000'),
-  sel: normSel(Store.get('zoneSel', Store.get('zoneMask', 0))),
-  brightness: Store.get('brightness', 100),
+  sel: Store.get('sel2', null),           // { strip, mask }
+  bri: Store.get('brightness', 100),
   speed: Store.get('speed', 50),
-  favorites: Store.get('favorites', []).map(f => Object.assign({ hex: f.hex }, normSel(f))),
-  // Zuletzt gesendete Farben pro Kanal/Zone, für Wiederherstellen nach Reconnect
-  lastColors: Store.get('lastColors', { strip: null, zones: {} }),
-  deleteMode: false
+  speedRgb: Store.get('speedRgb', 50),
+  mic: Store.get('mic', 50),
+  fxDir: Store.get('fxDir', 0),
+  fxCat: Store.get('fxCat', 'alle'),
+  seg: Store.get('seg', 'leiste'),
+  favs: loadFavs(),
+  last: Store.get('last', null),          // { strip: Aktion, z: { 16: Aktion, … } }
+  cur: null,                              // gerade gezeigte Aktion im Effekte-Tab
+  curScene: null,
+  editFavs: false
 };
-if (!state.lastColors || typeof state.lastColors !== 'object') state.lastColors = { strip: null, zones: {} };
-if (!state.lastColors.zones) state.lastColors.zones = {};
+if (!state.last || typeof state.last !== 'object') state.last = { strip: null, z: {} };
+if (!state.last.z) state.last.z = {};
 
-const isAll = sel => sel.strip && sel.mask === ALL_RGB;
-
-// Liefert die nötigen Befehle: 7E für die Leiste, 8E für die RGB-Zonen
-function colorCommands(hex, sel) {
-  const [r, g, b] = hexToRgb(hex);
-  const out = [];
-  if (sel.strip) out.push({ bytes: Proto.color(r, g, b), what: 'Leiste', key: 'color:strip' });
-  if (sel.mask) out.push({ bytes: Proto.zoneColor(r, g, b, sel.mask), what: zoneText(sel.mask), key: 'color:' + sel.mask });
-  return out;
+function fixSel() {
+  const all = { strip: !!(config && config.strip), mask: cfgMask() };
+  const s = state.sel;
+  if (!s || typeof s !== 'object') { state.sel = all; return; }
+  const n = { strip: !!s.strip && all.strip, mask: (Number(s.mask) || 0) & all.mask };
+  state.sel = (n.strip || n.mask) ? n : all;
 }
 
-function zoneText(mask) {
-  const parts = [];
-  if (mask & Proto.ZONE.MITTE) parts.push('Mitte');
-  if (mask & Proto.ZONE.TUEREN) parts.push('Türen');
-  if (mask & Proto.ZONE.HINTEN) parts.push('Hinten');
-  return parts.join('+');
-}
-
-function selText(sel) {
-  if (isAll(sel)) return 'Alle';
-  const parts = [];
-  if (sel.strip) parts.push('Leiste');
-  if (sel.mask) parts.push(zoneText(sel.mask));
-  return parts.join(' + ') || 'nichts';
-}
-
-function selShort(sel) {
-  if (isAll(sel)) return 'Alle';
-  let s = sel.strip ? 'L' : '';
-  if (sel.mask & Proto.ZONE.MITTE) s += 'M';
-  if (sel.mask & Proto.ZONE.TUEREN) s += 'T';
-  if (sel.mask & Proto.ZONE.HINTEN) s += 'H';
-  return s;
-}
-
-function rememberColor(hex, sel) {
-  if (sel.strip) state.lastColors.strip = hex;
-  for (const bit of [Proto.ZONE.MITTE, Proto.ZONE.TUEREN, Proto.ZONE.HINTEN]) {
-    if (sel.mask & bit) state.lastColors.zones[bit] = hex;
-  }
-  Store.set('lastColors', state.lastColors);
-}
-
-function sendColor() {
-  const hex = state.color;
-  const sel = state.sel;
-  const cmds = colorCommands(hex, sel);
-  if (!cmds.length) { log('INFO', 'Keine Zone gewählt, nichts gesendet'); return; }
-  rememberColor(hex, sel);
-  for (const c of cmds) Queue.add(c.bytes, `Farbe ${hex} ${c.what}`, c.key);
-}
-
-// Nach Reconnect: Leiste neu senden, RGB-Zonen mit gleicher Farbe zusammenfassen
-function replayColors() {
-  const lc = state.lastColors;
-  const byHex = {};
-  for (const bit of Object.keys(lc.zones)) {
-    const hex = lc.zones[bit];
-    if (hex) byHex[hex] = (byHex[hex] || 0) | Number(bit);
-  }
-  const jobs = [];
-  if (lc.strip) jobs.push({ hex: lc.strip, sel: { strip: true, mask: 0 } });
-  for (const hex of Object.keys(byHex)) jobs.push({ hex, sel: { strip: false, mask: byHex[hex] & ALL_RGB } });
-  if (!jobs.length) return;
-  log('INFO', 'Letzte Farben werden neu gesendet');
-  for (const j of jobs) {
-    for (const c of colorCommands(j.hex, j.sel)) Queue.add(c.bytes, `Wiederherstellen ${j.hex} ${c.what}`);
-  }
-}
-
-function sendHandshake() {
-  Queue.add(Proto.handshakeTime(), 'Handshake Zeit');
-  Queue.add(Proto.handshakeConfirm(), 'Handshake 2');
+const isAllSel = () => state.sel.strip === !!(config && config.strip) && state.sel.mask === cfgMask();
+const rgbTarget = () => (state.sel.mask & cfgMask()) || cfgMask();
+function maskNames(mask) { return ZBITS.filter(b => mask & b).map(nameOf).join(' + '); }
+function selText(s) {
+  const p = [];
+  if (s.strip) p.push(nameOf('strip'));
+  if (s.mask) p.push(maskNames(s.mask));
+  return p.join(' + ') || 'nichts';
 }
 
 
 /* =====================================================================
-   OBERFLÄCHE
+   AKTIONEN
+   Jede Bedienung ist ein kleines Objekt, z. B. { t: 'fx', id: 0xC1 }.
+   So können Favoriten und „nach Reconnect neu senden“ dasselbe nutzen.
    ===================================================================== */
-function setStatus(text, cls) {
-  const el = $('status');
-  el.textContent = text;
-  el.className = 'status' + (cls ? ' ' + cls : '');
-}
-
-function updateButtons() {
-  const connected = BLE.isConnected();
-  $('btnConnect').disabled = BLE.busy || !BLE.supported();
-  $('btnReconnect').disabled = BLE.busy || !BLE.device || connected;
-  $('btnDisconnect').disabled = BLE.busy || !connected;
-}
-
-function renderZones() {
-  for (const btn of document.querySelectorAll('#zones button')) {
-    const z = btn.dataset.zone;
-    const on = z === 'alle' ? isAll(state.sel)
-      : z === 'leiste' ? state.sel.strip
-      : !!(state.sel.mask & ZONE_BITS[z]);
-    btn.classList.toggle('on', on);
+function describe(a) {
+  switch (a.t) {
+    case 'color': return 'Farbe ' + a.hex;
+    case 'fx': { const f = FX_BY_ID[a.id]; return (f ? f.e.name + (f.e.ids.length > 1 ? (f.dir ? ' ◀' : ' ▶') : '') : 'Effekt') + ' (' + hex2(a.id) + ')'; }
+    case 'scene': { const s = SCENE_BY_ID[a.id]; return 'Szene ' + (s ? s[1] : hex2(a.id)); }
+    case 'music': { const m = MUSIC_STRIP.find(x => x[0] === a.id); return 'Musik ' + (m ? m[1] : hex2(a.id)); }
+    case 'bunt': { const b = BUNT_BY_ID[a.id]; return 'RGB ' + (b ? b.name : hex2(a.id)); }
+    case 'bmusic': { const m = MUSIC_RGB.find(x => x[0] === a.id); return 'Musik RGB ' + (m ? m[1] : hex2(a.id)); }
+    case 'kombi': return 'Kombi ' + (KOMBIS[a.i] ? KOMBIS[a.i][0] : a.i);
   }
-  renderPreview();
+  return '?';
 }
 
-function renderPreview() {
-  const cmds = colorCommands(state.color, state.sel);
-  $('colorPreview').textContent = cmds.length
-    ? cmds.map(c => 'Sendet: ' + Proto.toHex(c.bytes) + '  (' + c.what + ')').join('\n')
-    : 'Keine Zone gewählt';
+// Leisten-Teil (7E) einer Aktion senden
+function sendStrip(a) {
+  const label = describe(a) + ' · ' + nameOf('strip');
+  if (a.t === 'color') { const [r, g, b] = hexToRgb(a.hex); Queue.add(Proto.color(r, g, b), label, 'strip'); }
+  else if (a.t === 'fx') Queue.add(Proto.effect(a.id), label, 'strip');
+  else if (a.t === 'scene') Queue.add(Proto.scene(a.id), label, 'strip');
+  else if (a.t === 'music') Queue.add(Proto.music(a.id), label, 'strip');
 }
 
-function renderFavorites() {
-  const wrap = $('favs');
-  wrap.textContent = '';
-  wrap.classList.toggle('deleting', state.deleteMode);
-  $('btnFavDelete').classList.toggle('on', state.deleteMode);
-  $('btnFavDelete').textContent = state.deleteMode ? 'Fertig' : 'Löschen';
-  if (!state.favorites.length) {
-    const p = document.createElement('p');
-    p.className = 'empty';
-    p.textContent = 'Noch keine Favoriten. Farbe + Zone wählen, dann „Speichern“.';
-    wrap.appendChild(p);
+// RGB-Teil (8E) einer Aktion senden
+function sendRgb(a, mask) {
+  const label = describe(a) + ' · ' + maskNames(mask);
+  if (a.t === 'color') { const [r, g, b] = hexToRgb(a.hex); Queue.add(Proto.zoneColor(r, g, b, mask), label, 'rgb:' + mask); }
+  else if (a.t === 'bunt') Queue.add(Proto.zoneMode(a.id, mask), label, 'rgb:' + mask);
+  else if (a.t === 'bmusic') Queue.add(Proto.zoneMusic(a.id, mask), label, 'rgb:' + mask);
+  else if (a.t === 'kombi') {
+    // Feste Bytes wie in der Original-App (Masken 10/60 oder 70)
+    for (const [v, m] of KOMBIS[a.i][1]) Queue.add(Proto.zoneMode(v, m), describe(a) + ' · Maske ' + hex2(m));
+  }
+}
+
+function setLastZones(mask, a) {
+  for (const b of ZBITS) if (mask & b) state.last.z[b] = a;
+}
+
+function run(a) {
+  if (!config) return;
+  const cm = cfgMask();
+  switch (a.t) {
+    case 'color': {
+      const strip = a.strip && config.strip, mask = (a.mask || 0) & cm;
+      if (!strip && !mask) { toast('Keine Zone gewählt'); return; }
+      if (strip) { sendStrip(a); state.last.strip = { t: 'color', hex: a.hex }; }
+      if (mask) { sendRgb(a, mask); setLastZones(mask, { t: 'color', hex: a.hex }); }
+      break;
+    }
+    case 'fx': case 'scene': case 'music':
+      if (!config.strip) { toast('Keine Lichtleiste eingerichtet'); return; }
+      sendStrip(a); state.last.strip = a;
+      break;
+    case 'bunt': case 'bmusic': {
+      const mask = ((a.mask || 0) & cm) || cm;
+      if (!mask) { toast('Keine RGB-Zone eingerichtet'); return; }
+      sendRgb(a, mask); setLastZones(mask, { t: a.t, id: a.id });
+      break;
+    }
+    case 'kombi':
+      if (cm) { sendRgb(a, cm); setLastZones(cm, a); }
+      if (config.strip) { const s = { t: 'fx', id: KOMBIS[a.i][2] }; sendStrip(s); state.last.strip = s; }
+      break;
+  }
+  Store.set('last', state.last);
+  renderCars();
+}
+
+// Nach dem Neu-Verbinden: letzten Zustand je Leiste/Zone wieder senden
+function replay() {
+  const L = state.last, cm = cfgMask();
+  let n = 0;
+  if (config.strip && L.strip) { sendStrip(L.strip); n++; }
+  const groups = {};
+  for (const b of ZBITS) {
+    const a = L.z[b];
+    if (!a || !(cm & b)) continue;
+    const k = JSON.stringify(a);
+    groups[k] = groups[k] || { a, mask: 0 };
+    groups[k].mask |= b;
+  }
+  for (const k of Object.keys(groups)) { sendRgb(groups[k].a, groups[k].mask); n++; }
+  if (n) log('INFO', 'Letzter Zustand wird neu gesendet');
+}
+
+function setBrightness(v, stripOnly) {
+  state.bri = v;
+  Store.set('brightness', v);
+  $('bri').value = v; $('briVal').textContent = v;
+  $('bri2').value = v; $('bri2Val').textContent = v;
+  const strip = config.strip && (stripOnly || state.sel.strip);
+  const mask = stripOnly ? 0 : state.sel.mask & cfgMask();
+  if (strip) Queue.add(Proto.brightness(v), 'Helligkeit ' + v + ' · ' + nameOf('strip'), 'bri:strip');
+  if (mask) Queue.add(Proto.zoneBrightness(v, mask), 'Helligkeit ' + v + ' · ' + maskNames(mask), 'bri:' + mask);
+}
+
+
+/* =====================================================================
+   AUTO-GRAFIK (Draufsicht)
+   ===================================================================== */
+function carSvg() {
+  return `<svg viewBox="0 0 120 220" aria-hidden="true">
+    <rect x="14" y="6" width="92" height="208" rx="34" fill="#12151a" stroke="#262b33" stroke-width="2"/>
+    <path d="M24 60 Q60 46 96 60 L90 78 Q60 68 30 78 Z" fill="#0b0d10" stroke="#262b33"/>
+    <path d="M28 178 Q60 186 92 178 L96 194 Q60 204 24 194 Z" fill="#0b0d10" stroke="#262b33"/>
+    <rect x="29" y="100" width="25" height="30" rx="7" fill="#1a1e25"/>
+    <rect x="66" y="100" width="25" height="30" rx="7" fill="#1a1e25"/>
+    <rect x="29" y="142" width="62" height="28" rx="8" fill="#1a1e25"/>
+    <path class="lt s" data-z="strip" d="M26 86 Q60 76 94 86" stroke-width="4.5" stroke-linecap="round"/>
+    <g class="lt f" data-z="16"><ellipse cx="41" cy="94" rx="9" ry="3.6"/><ellipse cx="79" cy="94" rx="9" ry="3.6"/><rect x="57" y="96" width="6" height="40" rx="3"/></g>
+    <g class="lt s" data-z="32" stroke-width="3.5" stroke-linecap="round"><path d="M17 92 L17 168"/><path d="M103 92 L103 168"/></g>
+    <g class="lt f" data-z="64"><ellipse cx="41" cy="137" rx="9" ry="3.6"/><ellipse cx="79" cy="137" rx="9" ry="3.6"/></g>
+  </svg>`;
+}
+
+// mode 'live': zeigt installierte Teile in den letzten Farben; 'setup': Auswahl
+function paintCar(box, mode, draft) {
+  for (const p of box.querySelectorAll('.lt')) {
+    const z = p.dataset.z === 'strip' ? 'strip' : Number(p.dataset.z);
+    p.classList.remove('lit', 'anim');
+    p.style.removeProperty('--c');
+    if (mode === 'setup') {
+      const on = z === 'strip' ? draft.strip : draft.zones.indexOf(z) >= 0;
+      p.style.display = '';
+      if (on) { p.style.setProperty('--c', '#4f8cff'); p.classList.add('lit'); }
+      continue;
+    }
+    const installed = z === 'strip' ? config.strip : config.zones.indexOf(z) >= 0;
+    p.style.display = installed ? '' : 'none';
+    if (!installed) continue;
+    const a = z === 'strip' ? state.last.strip : state.last.z[z];
+    if (a && a.t === 'color') {
+      if (a.hex.toLowerCase() !== '#000000') { p.style.setProperty('--c', a.hex); p.classList.add('lit'); }
+    } else if (a) p.classList.add('anim');
+    else p.style.setProperty('--c', '#3a414d');
+  }
+}
+function renderCars() {
+  if (!config) return;
+  paintCar($('carMain'), 'live');
+  paintCar($('carMehr'), 'live');
+}
+
+
+/* =====================================================================
+   OBERFLÄCHE: Verbindung
+   ===================================================================== */
+function renderConn() {
+  const b = $('btnConn');
+  let text = 'Verbinden', cls = '';
+  if (!BLE.supported()) { text = 'Kein Bluetooth'; cls = 'error'; }
+  else if (BLE.busy) { text = 'Verbinde…'; cls = 'busy'; }
+  else if (BLE.isConnected()) { text = '● Verbunden'; cls = 'connected'; }
+  else if (BLE.device && BLE.dropped) { text = 'Neu verbinden'; cls = 'error'; }
+  else if (BLE.device && BLE.hasConnectedBefore) { text = 'Neu verbinden'; }
+  b.textContent = text;
+  b.className = 'conn' + (cls ? ' ' + cls : '');
+  $('connInfo').textContent = BLE.isConnected()
+    ? 'Verbunden mit ' + (BLE.device.name || 'Gerät')
+    : BLE.device ? 'Getrennt · ' + (BLE.device.name || 'Gerät') : 'Nicht verbunden';
+  $('btnDisconnect').disabled = BLE.busy || !BLE.isConnected();
+  $('btnSearch').disabled = BLE.busy || !BLE.supported();
+}
+
+async function onConnTap() {
+  buzz();
+  if (!BLE.supported()) { showNoBt(true); return; }
+  if (BLE.busy) return;
+  if (BLE.isConnected()) {
+    if (await ask('Trennen?', 'Die Verbindung zum Controller wird getrennt.', 'Trennen')) BLE.disconnect();
     return;
   }
-  state.favorites.forEach((f, i) => {
-    const b = document.createElement('button');
-    b.className = 'fav';
-    b.style.background = f.hex;
-    b.textContent = selShort(f);
-    b.addEventListener('click', () => {
-      if (state.deleteMode) {
-        state.favorites.splice(i, 1);
-        Store.set('favorites', state.favorites);
-        renderFavorites();
-        return;
-      }
-      state.color = f.hex;
-      state.sel = normSel(f);
-      $('color').value = f.hex;
-      Store.set('color', state.color);
-      Store.set('zoneSel', state.sel);
-      renderZones();
-      sendColor();
-    });
-    wrap.appendChild(b);
-  });
+  if (BLE.device) { await doConnect(); return; }
+  await searchAndConnect();
 }
 
-const SWATCHES = ['#ff0000', '#ff6a00', '#ffcc00', '#00ff00', '#00ffcc', '#00aaff',
-                  '#0000ff', '#7a00ff', '#ff00ff', '#ff0066', '#ffffff', '#ffb070'];
-
-const CHIPS = [
-  ['Leiste rot', '7E 07 05 03 FF 00 00 10 EF'],
-  ['RGB alle grün', '8E 07 05 03 00 FF 00 10 70'],
-  ['RGB Hellig. 20', '8E 07 01 14 00 FF 02 01 70'],
-  ['RGB Hellig. 100', '8E 07 01 64 00 FF 02 01 70'],
-  ['Mitte rot', '8E 07 05 03 FF 00 00 10 10'],
-  ['Türen rot', '8E 07 05 03 FF 00 00 10 20'],
-  ['Hinten rot', '8E 07 05 03 FF 00 00 10 40'],
-  ['An', '7E 07 04 FF 00 01 02 01 EF'],
-  ['Aus', '7E 07 04 00 00 00 02 01 EF']
-];
-
-function init() {
-  // Browser-Check
-  if (!BLE.supported()) {
-    const el = $('noBt');
-    el.style.display = 'block';
-    el.textContent = 'Dieser Browser kann kein Web Bluetooth. Android: Chrome. iPhone: Bluefy.'
-      + (window.isSecureContext ? '' : ' Außerdem muss die Seite über https laufen.');
+async function searchAndConnect() {
+  try { await BLE.request(settings.allDevices); }
+  catch (e) {
+    if (isUserCancel(e)) log('INFO', 'Gerätesuche abgebrochen');
+    else { log('ERR', 'Gerätesuche fehlgeschlagen: ' + errText(e)); toast('Gerätesuche fehlgeschlagen'); }
+    return;
   }
-
-  // Einstellungen
-  $('optAllDevices').checked = Store.get('optAllDevices', false);
-  $('optHandshake').checked = Store.get('optHandshake', false);
-  $('optAllDevices').addEventListener('change', e => Store.set('optAllDevices', e.target.checked));
-  $('optHandshake').addEventListener('change', e => Store.set('optHandshake', e.target.checked));
-
-  // Verbinden (requestDevice nur hier, nach Tipp)
-  $('btnConnect').addEventListener('click', async () => {
-    try {
-      await BLE.request($('optAllDevices').checked);
-    } catch (e) {
-      if (isUserCancel(e)) log('INFO', 'Gerätesuche abgebrochen: ' + errText(e));
-      else log('ERR', 'Gerätesuche fehlgeschlagen: ' + errText(e));
-      return;
-    }
-    await doConnect();
-  });
-  $('btnReconnect').addEventListener('click', () => doConnect());
-  $('btnDisconnect').addEventListener('click', () => BLE.disconnect());
-
-  // Ein / Aus
-  $('btnOn').addEventListener('click', () => Queue.add(Proto.power(true), 'An'));
-  $('btnOff').addEventListener('click', () => Queue.add(Proto.power(false), 'Aus'));
-
-  // Zonen
-  for (const btn of document.querySelectorAll('#zones button')) {
-    btn.addEventListener('click', () => {
-      const z = btn.dataset.zone;
-      if (z === 'alle') state.sel = { strip: true, mask: ALL_RGB };
-      else if (z === 'leiste') state.sel = { strip: !state.sel.strip, mask: state.sel.mask };
-      else state.sel = { strip: state.sel.strip, mask: state.sel.mask ^ ZONE_BITS[z] };
-      Store.set('zoneSel', state.sel);
-      renderZones();
-    });
-  }
-
-  // Farbe
-  $('color').value = state.color;
-  let lastPicked = null;
-  const onColor = e => {
-    if (e.target.value === lastPicked) return; // input + change feuern oft beide
-    lastPicked = e.target.value;
-    state.color = e.target.value;
-    Store.set('color', state.color);
-    renderPreview();
-    sendColor();
-  };
-  $('color').addEventListener('input', onColor);
-  $('color').addEventListener('change', onColor);
-  $('btnSendColor').addEventListener('click', sendColor);
-
-  const sw = $('swatches');
-  for (const hex of SWATCHES) {
-    const b = document.createElement('button');
-    b.className = 'swatch';
-    b.style.background = hex;
-    b.setAttribute('aria-label', hex);
-    b.addEventListener('click', () => {
-      state.color = hex;
-      $('color').value = hex;
-      Store.set('color', state.color);
-      renderPreview();
-      sendColor();
-    });
-    sw.appendChild(b);
-  }
-
-  // Helligkeit
-  $('brightness').value = state.brightness;
-  $('briVal').textContent = state.brightness;
-  $('brightness').addEventListener('input', e => {
-    state.brightness = Number(e.target.value);
-    $('briVal').textContent = state.brightness;
-    Store.set('brightness', state.brightness);
-    // Ein Regler für beide Kanäle: 7E für die Leiste, 8E (alle RGB-Zonen) für den Fußraum
-    Queue.add(Proto.brightness(state.brightness), 'Helligkeit Leiste ' + state.brightness, 'bri');
-    Queue.add(Proto.zoneBrightness(state.brightness, ALL_RGB), 'Helligkeit RGB ' + state.brightness, 'bri8e');
-  });
-
-  // Favoriten
-  $('btnFavAdd').addEventListener('click', () => {
-    state.favorites.push({ hex: state.color, strip: state.sel.strip, mask: state.sel.mask });
-    Store.set('favorites', state.favorites);
-    if (state.deleteMode) state.deleteMode = false;
-    renderFavorites();
-  });
-  $('btnFavDelete').addEventListener('click', () => {
-    state.deleteMode = !state.deleteMode;
-    renderFavorites();
-  });
-
-  // Weitere Befehle
-  $('btnEffect').addEventListener('click', () => {
-    let v;
-    try {
-      v = Proto.parseHex($('effectVal').value);
-      if (v.length !== 1) throw new Error('Genau ein Byte eingeben, z. B. 25');
-    } catch (e) { log('ERR', 'Effekt: ' + e.message); return; }
-    Queue.add(Proto.effect(v[0]), 'Effekt ' + Proto.toHex(v));
-  });
-  $('speed').value = state.speed;
-  $('speedVal').textContent = state.speed;
-  $('speed').addEventListener('input', e => {
-    state.speed = Number(e.target.value);
-    $('speedVal').textContent = state.speed;
-    Store.set('speed', state.speed);
-    Queue.add(Proto.speed(state.speed), 'Tempo ' + state.speed, 'speed');
-  });
-  $('btnMicOn').addEventListener('click', () => Queue.add(Proto.mic(true), 'Mikro an'));
-  $('btnMicOff').addEventListener('click', () => Queue.add(Proto.mic(false), 'Mikro aus'));
-  $('btnHandshake').addEventListener('click', sendHandshake);
-
-  // Debug: eigene Hex-Befehle
-  $('hexIn').value = Store.get('lastHex', '');
-  const sendHex = () => {
-    let bytes;
-    try { bytes = Proto.parseHex($('hexIn').value); }
-    catch (e) { log('ERR', 'Hex: ' + e.message); return; }
-    if (bytes.length !== 9) log('INFO', `Achtung: ${bytes.length} Bytes statt 9`);
-    Store.set('lastHex', $('hexIn').value);
-    Queue.add(bytes, 'Eigener Befehl');
-  };
-  $('btnHexSend').addEventListener('click', sendHex);
-  $('hexIn').addEventListener('keydown', e => { if (e.key === 'Enter') sendHex(); });
-
-  const chips = $('chips');
-  for (const [name, hex] of CHIPS) {
-    const b = document.createElement('button');
-    b.textContent = name;
-    b.addEventListener('click', () => { $('hexIn').value = hex; });
-    chips.appendChild(b);
-  }
-
-  $('btnLogClear').addEventListener('click', () => Log.clear());
-  $('btnLogCopy').addEventListener('click', copyLog);
-
-  // Alles, was sonst still verschwindet, ins Log
-  window.addEventListener('unhandledrejection', ev => log('ERR', 'Unbehandelt: ' + errText(ev.reason)));
-  window.addEventListener('error', ev => log('ERR', 'JS-Fehler: ' + (ev.message || errText(ev.error))));
-
-  renderZones();
-  renderFavorites();
-  updateButtons();
-  log('INFO', 'Version 19.12. c (Helligkeit auch RGB)');
-  log('INFO', 'Bereit. ' + (BLE.supported() ? 'Web Bluetooth vorhanden.' : 'KEIN Web Bluetooth.'));
-  log('INFO', 'Browser: ' + navigator.userAgent);
+  await doConnect();
 }
 
 async function doConnect() {
   if (BLE.busy) return;
   const isReconnect = BLE.hasConnectedBefore;
   BLE.busy = true;
-  updateButtons();
-  setStatus('Verbinde…', 'busy');
+  renderConn();
   try {
     await BLE.connect();
     BLE.hasConnectedBefore = true;
-    setStatus('Verbunden: ' + (BLE.device.name || 'Gerät'), 'connected');
-    log('INFO', 'Verbunden' + (isReconnect ? ' (neu)' : ''));
-    if ($('optHandshake').checked) sendHandshake();
-    if (isReconnect) replayColors();
+    BLE.dropped = false;
+    log('INFO', 'Verbunden' + (isReconnect ? ' (neu)' : '') + ': ' + (BLE.device.name || 'Gerät'));
+    toast('Verbunden');
+    if (isReconnect && settings.replay) replay();
   } catch (e) {
     log('ERR', 'Verbindung fehlgeschlagen: ' + errText(e));
     if (BLE.noOptionalServices) log('INFO', 'Hinweis: Gerät wurde ohne optionalServices gewählt, darum evtl. kein Zugriff auf FFF0.');
-    setStatus('Fehler', 'error');
     BLE.manualDisconnect = true;
     try { if (BLE.device && BLE.device.gatt.connected) BLE.device.gatt.disconnect(); } catch (_) {}
+    if (BLE.fromKnown && !BLE.hasConnectedBefore) {
+      // Gespeichertes Gerät hat nicht geklappt: nächster Tipp öffnet die Gerätesuche
+      BLE.device = null;
+      toast('Nicht erreicht – nochmal tippen für die Gerätesuche');
+    } else toast('Verbindung fehlgeschlagen – Zündung an?');
   } finally {
     BLE.busy = false;
-    updateButtons();
+    renderConn();
   }
 }
 
+function isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+
+function showNoBt(force) {
+  if (BLE.supported() && !force) return;
+  const b = $('noBt');
+  b.hidden = false;
+  b.textContent = isIOS()
+    ? 'Auf dem iPhone hat nur die App „Bluefy“ Bluetooth für Webseiten. Öffne diese Seite in Bluefy.'
+    : 'Dieser Browser kann kein Web Bluetooth. Auf Android bitte Chrome nehmen.'
+      + (window.isSecureContext ? '' : ' Außerdem muss die Seite über https laufen.');
+}
+
+
+/* =====================================================================
+   OBERFLÄCHE: Tabs
+   ===================================================================== */
+function tabAvailable(t) { return t !== 'szenen' || (config && config.strip); }
+function showTab(t) {
+  if (!tabAvailable(t)) t = 'licht';
+  state.tab = t;
+  Store.set('tab', t);
+  for (const s of document.querySelectorAll('section.tab')) s.hidden = s.id !== 'tab-' + t;
+  for (const b of document.querySelectorAll('#tabs button')) {
+    b.hidden = !tabAvailable(b.dataset.tab);
+    b.classList.toggle('on', b.dataset.tab === t);
+  }
+  if (t === 'licht') Wheel.draw();
+  window.scrollTo(0, 0);
+}
+
+
+/* =====================================================================
+   OBERFLÄCHE: Licht
+   ===================================================================== */
+function renderZones() {
+  const box = $('zoneChips');
+  box.textContent = '';
+  const parts = [];
+  if (config.strip) parts.push('strip');
+  for (const z of config.zones) parts.push(z);
+  $('zoneCard').hidden = parts.length < 2;
+  if (parts.length >= 2) {
+    const all = el('button', 'chip' + (isAllSel() ? ' on' : ''), 'Alle');
+    all.onclick = () => { buzz(); state.sel = { strip: !!config.strip, mask: cfgMask() }; saveSel(); };
+    box.appendChild(all);
+  }
+  for (const k of parts) {
+    const on = k === 'strip' ? state.sel.strip : !!(state.sel.mask & k);
+    const b = el('button', 'chip' + (on && !isAllSel() ? ' on' : ''), nameOf(k));
+    b.onclick = () => {
+      buzz();
+      // Aus „Alle“ heraus: nur diese Zone wählen. Sonst umschalten.
+      if (isAllSel()) state.sel = k === 'strip' ? { strip: true, mask: 0 } : { strip: false, mask: k };
+      else if (k === 'strip') state.sel = { strip: !state.sel.strip, mask: state.sel.mask };
+      else state.sel = { strip: state.sel.strip, mask: state.sel.mask ^ k };
+      if (!state.sel.strip && !state.sel.mask) state.sel = { strip: !!config.strip, mask: cfgMask() };
+      saveSel();
+    };
+    box.appendChild(b);
+  }
+  renderCurLine();
+  renderBriHint();
+  $('rgbTarget').textContent = maskNames(rgbTarget()) || '–';
+}
+function saveSel() { Store.set('sel2', state.sel); renderZones(); }
+
+function renderCurLine() {
+  $('curDot').style.background = state.color;
+  $('curDot').style.boxShadow = '0 0 10px ' + state.color;
+  $('curText').textContent = state.color.toUpperCase() + ' → ' + selText({ strip: state.sel.strip && config.strip, mask: state.sel.mask & cfgMask() });
+  for (const s of document.querySelectorAll('.swatch')) s.classList.toggle('on', s.dataset.hex === state.color.toLowerCase());
+}
+
+function renderBriHint() {
+  const p = [];
+  if (config.strip && state.sel.strip) p.push(nameOf('strip') + ' ✔ getestet');
+  if (state.sel.mask & cfgMask()) p.push(maskNames(state.sel.mask & cfgMask()) + ': UNGETESTET');
+  $('briHint').textContent = p.length ? 'Gilt für: ' + p.join(' · ') : '';
+}
+
+function pickColor(hex, fromWheel) {
+  state.color = hex.toLowerCase();
+  Store.set('color', state.color);
+  if (!fromWheel) Wheel.setHex(state.color);
+  renderCurLine();
+  run({ t: 'color', hex: state.color, strip: state.sel.strip, mask: state.sel.mask });
+}
+
+const Wheel = {
+  cv: null, mark: null, size: 0, h: 0, s: 1, down: false,
+  init() {
+    this.cv = $('wheel'); this.mark = $('wheelMark');
+    const c = this.cv;
+    c.addEventListener('pointerdown', e => { this.down = true; try { c.setPointerCapture(e.pointerId); } catch (_) {} this.pick(e); });
+    c.addEventListener('pointermove', e => { if (this.down) this.pick(e); });
+    const up = () => { this.down = false; };
+    c.addEventListener('pointerup', up);
+    c.addEventListener('pointercancel', up);
+    if ('ResizeObserver' in window) new ResizeObserver(() => this.draw()).observe(c);
+    window.addEventListener('resize', () => this.draw());
+    this.setHex(state.color);
+  },
+  draw() {
+    const css = this.cv.clientWidth;
+    if (!css) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), N = Math.round(css * dpr);
+    if (this.size !== N) {
+      this.size = N;
+      this.cv.width = this.cv.height = N;
+      const ctx = this.cv.getContext('2d'), img = ctx.createImageData(N, N), d = img.data, R = N / 2;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const dx = x - R + 0.5, dy = y - R + 0.5, dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > R) continue;
+        const [r, g, b] = hsv2rgb((Math.atan2(dy, dx) / (Math.PI * 2) + 1) % 1, Math.min(1, dist / R), 1);
+        const i = (y * N + x) * 4;
+        d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = dist > R - 1 ? 255 * (R - dist) : 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+    this.place();
+  },
+  place() {
+    const css = this.cv.clientWidth, r = this.s * css / 2, a = this.h * Math.PI * 2;
+    this.mark.style.left = (css / 2 + Math.cos(a) * r) + 'px';
+    this.mark.style.top = (css / 2 + Math.sin(a) * r) + 'px';
+    this.mark.style.background = state.color;
+  },
+  setHex(hex) {
+    const [r, g, b] = hexToRgb(hex), mx = Math.max(r, g, b), mn = Math.min(r, g, b), dd = mx - mn;
+    let h = 0;
+    if (dd) {
+      if (mx === r) h = ((g - b) / dd) % 6; else if (mx === g) h = (b - r) / dd + 2; else h = (r - g) / dd + 4;
+      h /= 6; if (h < 0) h += 1;
+    }
+    this.h = h; this.s = mx ? dd / mx : 0;
+    this.place();
+  },
+  pick(e) {
+    const rect = this.cv.getBoundingClientRect();
+    const dx = e.clientX - rect.left - rect.width / 2, dy = e.clientY - rect.top - rect.height / 2;
+    this.h = (Math.atan2(dy, dx) / (Math.PI * 2) + 1) % 1;
+    this.s = Math.min(1, Math.sqrt(dx * dx + dy * dy) / (rect.width / 2));
+    const [r, g, b] = hsv2rgb(this.h, this.s, 1);
+    state.color = rgbToHex(r, g, b);
+    this.place();
+    pickColor(state.color, true);
+  }
+};
+
+const SWATCHES = ['#ff0000', '#ff5a00', '#ffc800', '#00ff00', '#00ffb0', '#00b4ff', '#0000ff',
+                  '#7a00ff', '#ff00ff', '#ff0060', '#ffffff', '#ffd9a0', '#ffa040', '#000000'];
+
+function renderFavs() {
+  const box = $('favs');
+  Preview.detachWithin(box);
+  box.textContent = '';
+  box.classList.toggle('editing', state.editFavs);
+  $('btnFavEdit').textContent = state.editFavs ? 'Fertig' : 'Bearbeiten';
+  $('btnFavEdit').hidden = !state.favs.length && !state.editFavs;
+  if (!state.favs.length) {
+    box.appendChild(el('p', 'empty', 'Noch keine Favoriten. Tippe auf „☆ Merken“ bei Farbe, Effekt oder Szene.'));
+    return;
+  }
+  state.favs.forEach((f, i) => {
+    const b = el('button', 'fav');
+    if (f.t === 'color') {
+      b.style.background = f.hex;
+      b.appendChild(el('span', '', selText({ strip: f.strip && config.strip, mask: (f.mask || 0) & cfgMask() })));
+    } else if (f.t === 'scene') {
+      const s = SCENE_BY_ID[f.id];
+      if (s) b.style.background = `linear-gradient(135deg, ${s[3]}, ${s[4]})`;
+      b.appendChild(el('span', 'em', s ? s[2] : '★'));
+      b.appendChild(el('span', '', s ? s[1] : 'Szene'));
+    } else {
+      const spec = favSpec(f);
+      if (spec) { const c = el('canvas'); b.appendChild(c); Preview.attach(c, spec); }
+      b.appendChild(el('span', '', favName(f)));
+    }
+    b.onclick = () => {
+      buzz();
+      if (state.editFavs) { state.favs.splice(i, 1); Store.set('favs', state.favs); renderFavs(); return; }
+      applyFav(f);
+    };
+    box.appendChild(b);
+  });
+}
+function favName(f) {
+  if (f.t === 'fx') { const x = FX_BY_ID[f.id]; return x ? x.e.name : hex2(f.id); }
+  if (f.t === 'bunt') { const x = BUNT_BY_ID[f.id]; return x ? x.name : hex2(f.id); }
+  if (f.t === 'kombi') return KOMBIS[f.i] ? KOMBIS[f.i][0] : 'Kombi';
+  return describe(f);
+}
+function favSpec(f) {
+  if (f.t === 'fx') { const x = FX_BY_ID[f.id]; return x ? { type: x.e.type, cols: x.e.cols, rev: x.dir === 1 } : null; }
+  if (f.t === 'bunt') { const x = BUNT_BY_ID[f.id]; return x ? { type: x.type, cols: x.cols, uniform: true } : null; }
+  if (f.t === 'kombi') { const x = FX_BY_ID[KOMBIS[f.i][2]]; return x ? { type: x.e.type, cols: x.e.cols, rev: x.dir === 1 } : null; }
+  return { type: 'iris', cols: palCols('*') };
+}
+function applyFav(f) {
+  if (f.t === 'color') {
+    state.sel = { strip: !!f.strip, mask: f.mask || 0 };
+    fixSel();
+    Store.set('sel2', state.sel);
+    state.color = f.hex;
+    Store.set('color', f.hex);
+    Wheel.setHex(f.hex);
+    renderZones();
+  }
+  run(f);
+}
+function addFav(f) {
+  state.favs.push(f);
+  Store.set('favs', state.favs);
+  state.editFavs = false;
+  renderFavs();
+  toast('Als Favorit gemerkt ★');
+}
+
+
+/* =====================================================================
+   OBERFLÄCHE: Effekte
+   ===================================================================== */
+function segAvailable(s) {
+  if (s === 'leiste') return config.strip;
+  if (s === 'kombi') return config.strip;
+  if (s === 'rgb') return cfgMask() > 0;
+  return config.strip || cfgMask() > 0;
+}
+function showSeg(s) {
+  if (!segAvailable(s)) s = ['leiste', 'rgb', 'musik'].find(segAvailable) || 'musik';
+  state.seg = s;
+  Store.set('seg', s);
+  for (const b of document.querySelectorAll('#fxSeg button')) {
+    b.hidden = !segAvailable(b.dataset.seg);
+    b.classList.toggle('on', b.dataset.seg === s);
+  }
+  for (const k of ['leiste', 'kombi', 'rgb', 'musik']) $('seg-' + k).hidden = k !== s;
+}
+
+function setPreview(spec, name, meta, action) {
+  Preview.main = { canvas: $('fxMain'), spec };
+  $('pvName').textContent = name;
+  $('pvMeta').textContent = meta + ' · Vorschau ≈';
+  state.cur = action;
+}
+
+function fxRow(name, sub, spec, onTap) {
+  const b = el('button', 'fxrow');
+  const c = el('canvas');
+  const nm = el('div', 'nm');
+  nm.appendChild(el('b', '', name));
+  nm.appendChild(el('small', '', sub));
+  b.append(c, nm);
+  Preview.attach(c, spec);
+  b.onclick = () => { buzz(); onTap(b); };
+  return b;
+}
+function markSel(list, row) {
+  for (const r of list.querySelectorAll('.fxrow.sel')) r.classList.remove('sel');
+  if (row) row.classList.add('sel');
+}
+
+function renderFxCats() {
+  const box = $('fxCats');
+  box.textContent = '';
+  for (const [k, label] of FX_CATS) {
+    const b = el('button', 'chip' + (state.fxCat === k ? ' on' : ''), label);
+    b.onclick = () => { buzz(); state.fxCat = k; Store.set('fxCat', k); renderFxCats(); renderFxList(); };
+    box.appendChild(b);
+  }
+}
+
+function fxSub(e) {
+  return e.ids.map(hex2).join(' / ');
+}
+
+function renderFxList() {
+  const box = $('fxList');
+  Preview.detachWithin(box);
+  box.textContent = '';
+  const curId = state.last.strip && state.last.strip.t === 'fx' ? state.last.strip.id : null;
+  for (const e of FX) {
+    if (state.fxCat !== 'alle' && e.cat !== state.fxCat) continue;
+    const row = fxRow(e.name, 'ID ' + fxSub(e), { type: e.type, cols: e.cols, entry: e }, r => {
+      const id = e.ids[e.ids.length > 1 ? state.fxDir : 0];
+      markSel(box, r);
+      setPreview({ type: e.type, cols: e.cols, entry: e }, e.name, 'Leiste · ID ' + hex2(id), { t: 'fx', id });
+      run({ t: 'fx', id });
+    });
+    if (curId !== null && e.ids.indexOf(curId) >= 0) row.classList.add('sel');
+    box.appendChild(row);
+  }
+}
+
+function renderDir() {
+  $('btnDir').textContent = state.fxDir ? 'Richtung ◀ rückwärts' : 'Richtung ▶ vorwärts';
+}
+
+function renderKombis() {
+  const box = $('kombiList');
+  Preview.detachWithin(box);
+  box.textContent = '';
+  KOMBIS.forEach((k, i) => {
+    const x = FX_BY_ID[k[2]];
+    const spec = { type: x.e.type, cols: x.e.cols, rev: x.dir === 1 };
+    const sub = 'Leiste ' + hex2(k[2]) + (cfgMask() ? ' · RGB ' + k[1].map(c => hex2(c[0])).join('/') : '');
+    box.appendChild(fxRow(k[0], sub, spec, r => {
+      markSel(box, r);
+      setPreview(spec, k[0], 'Kombi #' + (i + 1), { t: 'kombi', i });
+      run({ t: 'kombi', i });
+    }));
+  });
+}
+
+function renderBunt() {
+  const box = $('buntList');
+  Preview.detachWithin(box);
+  box.textContent = '';
+  for (const m of BUNT) {
+    const spec = { type: m.type, cols: m.cols, uniform: true };
+    box.appendChild(fxRow(m.name, 'ID ' + hex2(m.id), spec, r => {
+      markSel(box, r);
+      const mask = rgbTarget();
+      setPreview(spec, m.name, maskNames(mask) + ' · ID ' + hex2(m.id), { t: 'bunt', id: m.id, mask });
+      run({ t: 'bunt', id: m.id, mask });
+    }));
+  }
+}
+
+function renderMusic() {
+  const mk = (title, list, t) => {
+    const wrap = el('div', 'mt');
+    wrap.appendChild(el('h2', '', title));
+    const row = el('div', 'chips');
+    for (const [id, name] of list) {
+      const b = el('button', 'chip', name);
+      b.onclick = () => {
+        buzz();
+        for (const c of row.querySelectorAll('.chip')) c.classList.remove('on');
+        b.classList.add('on');
+        const a = t === 'music' ? { t, id } : { t, id, mask: rgbTarget() };
+        state.cur = a;
+        run(a);
+      };
+      row.appendChild(b);
+    }
+    wrap.appendChild(row);
+    return wrap;
+  };
+  $('musicStrip').textContent = '';
+  $('musicRgb').textContent = '';
+  if (config.strip) $('musicStrip').appendChild(mk(nameOf('strip'), MUSIC_STRIP, 'music'));
+  if (cfgMask()) $('musicRgb').appendChild(mk('RGB-Zonen', MUSIC_RGB, 'bmusic'));
+}
+
+
+/* =====================================================================
+   OBERFLÄCHE: Szenen
+   ===================================================================== */
+function renderScenes() {
+  const box = $('sceneTiles');
+  box.textContent = '';
+  const cur = state.last.strip && state.last.strip.t === 'scene' ? state.last.strip.id : null;
+  for (const [id, name, em, c1, c2] of SCENES) {
+    const b = el('button', 'tile' + (cur === id ? ' sel' : ''));
+    b.style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
+    b.appendChild(el('span', 'em', em));
+    b.appendChild(el('span', '', name));
+    b.onclick = () => {
+      buzz();
+      for (const t of box.querySelectorAll('.tile.sel')) t.classList.remove('sel');
+      b.classList.add('sel');
+      state.curScene = id;
+      run({ t: 'scene', id });
+    };
+    box.appendChild(b);
+  }
+}
+
+
+/* =====================================================================
+   OBERFLÄCHE: Einrichtung
+   ===================================================================== */
+let draft = null;
+function openSetup() {
+  draft = config ? JSON.parse(JSON.stringify(config)) : { strip: false, zones: [], names: {} };
+  $('carSetup').innerHTML = carSvg();
+  renderSetup();
+  $('setup').hidden = false;
+  $('setup').scrollTop = 0;
+}
+function renderSetup() {
+  const box = $('setupOpts');
+  box.textContent = '';
+  for (const it of SETUP_ITEMS) {
+    const on = it.key === 'strip' ? draft.strip : draft.zones.indexOf(it.key) >= 0;
+    const card = el('div', 'opt' + (on ? ' on' : ''));
+    const t = el('div', 't');
+    t.appendChild(el('span', 'box', on ? '✓' : ''));
+    t.appendChild(el('span', '', it.title));
+    t.appendChild(el('span', 'tag', it.tag));
+    card.appendChild(t);
+    card.appendChild(el('div', 's', it.sub));
+    if (on) {
+      const nm = el('div', 'nm');
+      const inp = el('input');
+      inp.type = 'text';
+      inp.placeholder = 'Name auf dem Knopf: ' + it.def;
+      inp.value = draft.names[it.key] || '';
+      inp.maxLength = 18;
+      inp.onclick = e => e.stopPropagation();
+      inp.oninput = () => { draft.names[it.key] = inp.value; };
+      nm.appendChild(inp);
+      card.appendChild(nm);
+    }
+    card.onclick = () => {
+      buzz();
+      if (it.key === 'strip') draft.strip = !draft.strip;
+      else {
+        const i = draft.zones.indexOf(it.key);
+        if (i >= 0) draft.zones.splice(i, 1); else draft.zones.push(it.key);
+        draft.zones.sort();
+      }
+      renderSetup();
+    };
+    box.appendChild(card);
+  }
+  paintCar($('carSetup'), 'setup', draft);
+  $('btnSetupDone').disabled = !draft.strip && !draft.zones.length;
+}
+function finishSetup() {
+  config = normConfig(draft);
+  Store.set('config', config);
+  $('setup').hidden = true;
+  state.sel = null;
+  fixSel();
+  Store.set('sel2', state.sel);
+  renderAll();
+  toast('Gespeichert');
+}
+function cfgSummary() {
+  const p = [];
+  if (config.strip) p.push(nameOf('strip'));
+  for (const z of config.zones) p.push(nameOf(z));
+  return 'Verbaut: ' + p.join(', ');
+}
+
+
+/* =====================================================================
+   PWA: Installieren + Offline
+   ===================================================================== */
+let installEvt = null;
+function renderInstall() {
+  const box = $('installBox');
+  box.textContent = '';
+  if (isStandalone()) {
+    box.appendChild(el('p', 'hint', 'Läuft als App ✓ (Vollbild, eigenes Symbol).'));
+    return;
+  }
+  if (installEvt) {
+    const b = el('button', 'btn primary', 'App installieren');
+    b.style.width = '100%';
+    b.onclick = async () => {
+      buzz();
+      try {
+        installEvt.prompt();
+        const r = await installEvt.userChoice;
+        log('INFO', 'Installation: ' + (r && r.outcome));
+      } catch (e) { log('ERR', 'Installation: ' + errText(e)); }
+      installEvt = null;
+      renderInstall();
+    };
+    box.appendChild(b);
+    box.appendChild(el('p', 'hint', 'Legt Ambi als App auf den Startbildschirm, ohne Browser-Leiste. Geht danach auch ohne Netz.'));
+    return;
+  }
+  if (isIOS()) {
+    box.appendChild(el('p', 'hint', 'iPhone: Safari-Apps vom Startbildschirm haben kein Bluetooth. Nutze Ambi in Bluefy und speichere die Seite dort als Lesezeichen.'));
+  } else {
+    box.appendChild(el('p', 'hint', 'Android: In Chrome oben rechts auf ⋮ tippen → „App installieren“ oder „Zum Startbildschirm hinzufügen“.'));
+  }
+}
+function initPwa() {
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+  window.addEventListener('appinstalled', () => { installEvt = null; log('INFO', 'Als App installiert'); renderInstall(); });
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('sw.js').then(
+      () => log('INFO', 'Offline-Speicher aktiv'),
+      e => log('INFO', 'Offline-Speicher nicht verfügbar: ' + errText(e)));
+  }
+}
+
+
+/* =====================================================================
+   DEBUG
+   ===================================================================== */
+const CHIPS = [
+  ['Leiste rot', '7E 07 05 03 FF 00 00 10 EF'],
+  ['RGB alle grün', '8E 07 05 03 00 FF 00 10 70'],
+  ['Zone 10 rot', '8E 07 05 03 FF 00 00 10 10'],
+  ['Zone 20 rot', '8E 07 05 03 FF 00 00 10 20'],
+  ['Zone 40 rot', '8E 07 05 03 FF 00 00 10 40'],
+  ['RGB Hellig. 20', '8E 07 01 14 00 FF 02 01 70'],
+  ['Effekt C1', '7E 07 03 C1 06 FF FF 00 EF'],
+  ['Szene Disco', '7E 07 31 0A 07 FF FF 00 EF'],
+  ['Tempo 20', '7E 07 02 14 FF FF FF 00 EF'],
+  ['Tempo 90', '7E 07 02 5A FF FF FF 00 EF'],
+  ['An', '7E 07 04 FF 00 01 02 01 EF'],
+  ['Aus', '7E 07 04 00 00 00 02 01 EF'],
+  ['An 8E', '8E 06 04 FF 00 01 02 01'],
+  ['Aus 8E', '8E 06 04 00 00 00 02 01'],
+  ['Startanim. RGB an', '8E 03 55 03 F0'],
+  ['Startanim. RGB aus', '8E 03 55 02 F0']
+];
+
 async function copyLog() {
   const text = Log.lines.join('\n');
-  try {
-    await navigator.clipboard.writeText(text);
-    log('INFO', 'Log kopiert');
-    return;
-  } catch (e) { /* Fallback unten */ }
+  try { await navigator.clipboard.writeText(text); toast('Log kopiert'); return; } catch (e) { /* Fallback */ }
   const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
   document.body.appendChild(ta);
   ta.select();
-  try { document.execCommand('copy'); log('INFO', 'Log kopiert'); }
-  catch (e) { log('ERR', 'Kopieren nicht möglich'); }
+  try { document.execCommand('copy'); toast('Log kopiert'); } catch (e) { toast('Kopieren nicht möglich'); }
   document.body.removeChild(ta);
+}
+
+
+/* =====================================================================
+   START
+   ===================================================================== */
+function renderAll() {
+  fixSel();
+  $('carMain').innerHTML = carSvg();
+  $('carMehr').innerHTML = carSvg();
+  renderCars();
+  renderZones();
+  renderFavs();
+  renderFxCats();
+  renderFxList();
+  renderDir();
+  renderKombis();
+  renderBunt();
+  renderMusic();
+  renderScenes();
+  showSeg(state.seg);
+  showTab(state.tab);
+  $('cfgText').textContent = cfgSummary();
+  renderConn();
+  renderInstall();
+}
+
+function init() {
+  // Fehler, die sonst still verschwinden, ins Log
+  window.addEventListener('unhandledrejection', ev => log('ERR', 'Unbehandelt: ' + errText(ev.reason)));
+  window.addEventListener('error', ev => log('ERR', 'JS-Fehler: ' + (ev.message || errText(ev.error))));
+
+  showNoBt(false);
+  Preview.init();
+  Preview.setSpeed(state.speed);
+  Wheel.init();
+
+  // Kopfzeile + Tabs
+  $('btnConn').onclick = onConnTap;
+  for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => { buzz(); showTab(b.dataset.tab); };
+
+  // Licht
+  $('btnOn').onclick = () => { buzz(); Queue.add(Proto.power(true), 'An'); };
+  $('btnOff').onclick = () => { buzz(); Queue.add(Proto.power(false), 'Aus'); };
+  const sw = $('swatches');
+  for (const hex of SWATCHES) {
+    const b = el('button', 'swatch');
+    b.style.background = hex;
+    if (hex === '#000000') b.style.boxShadow = 'inset 0 0 0 2px #3a414d';
+    b.dataset.hex = hex;
+    b.setAttribute('aria-label', hex === '#000000' ? 'Schwarz (aus)' : hex);
+    b.onclick = () => { buzz(); pickColor(hex, false); };
+    sw.appendChild(b);
+  }
+  $('btnColorFav').onclick = () => { buzz(); addFav({ t: 'color', hex: state.color, strip: state.sel.strip, mask: state.sel.mask }); };
+  $('bri').value = state.bri; $('briVal').textContent = state.bri;
+  $('bri2').value = state.bri; $('bri2Val').textContent = state.bri;
+  $('bri').oninput = e => setBrightness(Number(e.target.value), false);
+  $('bri2').oninput = e => setBrightness(Number(e.target.value), true);
+  $('btnFavEdit').onclick = () => { buzz(); state.editFavs = !state.editFavs; renderFavs(); };
+
+  // Effekte
+  for (const b of document.querySelectorAll('#fxSeg button')) b.onclick = () => { buzz(); showSeg(b.dataset.seg); };
+  $('spd').value = state.speed; $('spdVal').textContent = state.speed;
+  $('spd').oninput = e => {
+    state.speed = Number(e.target.value);
+    $('spdVal').textContent = state.speed;
+    Store.set('speed', state.speed);
+    Preview.setSpeed(state.speed);
+    if (config.strip) Queue.add(Proto.speed(state.speed), 'Tempo ' + state.speed + ' · ' + nameOf('strip'), 'speed:strip');
+  };
+  $('spdRgb').value = state.speedRgb; $('spdRgbVal').textContent = state.speedRgb;
+  $('spdRgb').oninput = e => {
+    state.speedRgb = Number(e.target.value);
+    $('spdRgbVal').textContent = state.speedRgb;
+    Store.set('speedRgb', state.speedRgb);
+    const m = rgbTarget();
+    if (m) Queue.add(Proto.zoneSpeed(state.speedRgb, m), 'Tempo RGB ' + state.speedRgb + ' · ' + maskNames(m), 'speed:rgb');
+  };
+  $('mic').value = state.mic; $('micVal').textContent = state.mic;
+  $('mic').oninput = e => {
+    state.mic = Number(e.target.value);
+    $('micVal').textContent = state.mic;
+    Store.set('mic', state.mic);
+    Queue.add(Proto.micSensitivity(state.mic), 'Mikro-Empfindlichkeit ' + state.mic, 'mic');
+  };
+  $('btnDir').onclick = () => {
+    buzz();
+    state.fxDir = state.fxDir ? 0 : 1;
+    Store.set('fxDir', state.fxDir);
+    renderDir();
+    // Gewählten Laufeffekt gleich in der neuen Richtung senden
+    const c = state.cur;
+    if (c && c.t === 'fx') {
+      const x = FX_BY_ID[c.id];
+      if (x && x.e.ids.length > 1) {
+        const id = x.e.ids[state.fxDir];
+        state.cur = { t: 'fx', id };
+        $('pvMeta').textContent = 'Leiste · ID ' + hex2(id) + ' · Vorschau ≈';
+        run(state.cur);
+      }
+    }
+  };
+  $('btnFxFav').onclick = () => {
+    buzz();
+    if (!state.cur) { toast('Erst einen Effekt antippen'); return; }
+    addFav(JSON.parse(JSON.stringify(state.cur)));
+  };
+
+  // Szenen
+  $('btnSceneFav').onclick = () => {
+    buzz();
+    if (state.curScene === null) { toast('Erst eine Szene antippen'); return; }
+    addFav({ t: 'scene', id: state.curScene });
+  };
+
+  // Mehr
+  $('btnSearch').onclick = () => { buzz(); if (BLE.isConnected()) BLE.disconnect(); searchAndConnect(); };
+  $('btnDisconnect').onclick = () => { buzz(); BLE.disconnect(); };
+  $('optAll').checked = !!settings.allDevices;
+  $('optReplay').checked = !!settings.replay;
+  $('optAll').onchange = e => { settings.allDevices = e.target.checked; Store.set('settings', settings); };
+  $('optReplay').onchange = e => { settings.replay = e.target.checked; Store.set('settings', settings); };
+  $('btnSetup').onclick = () => { buzz(); openSetup(); };
+  $('btnSetupDone').onclick = () => { buzz(); finishSetup(); };
+  let bootOk = false;
+  const boot = async on => {
+    buzz();
+    if (!bootOk) {
+      bootOk = await ask('Startanimation ' + (on ? 'an' : 'aus') + '?',
+        'UNGETESTET. Der Befehl wird vermutlich dauerhaft im Controller gespeichert.\nSendet: ' + Proto.toHex(Proto.bootEffect(on)), 'Senden');
+      if (!bootOk) return;
+    }
+    Queue.add(Proto.bootEffect(on), 'Startanimation ' + (on ? 'an' : 'aus'));
+  };
+  $('btnBootOn').onclick = () => boot(true);
+  $('btnBootOff').onclick = () => boot(false);
+
+  // Debug
+  $('hexIn').value = Store.get('lastHex', '');
+  const sendHex = () => {
+    let bytes;
+    try { bytes = Proto.parseHex($('hexIn').value); } catch (e) { log('ERR', 'Hex: ' + e.message); toast(e.message); return; }
+    if (bytes[0] === 0x7E && bytes.length !== 9) log('INFO', `Achtung: ${bytes.length} Bytes statt 9`);
+    Store.set('lastHex', $('hexIn').value);
+    Queue.add(bytes, 'Eigener Befehl');
+  };
+  $('btnHex').onclick = sendHex;
+  $('hexIn').addEventListener('keydown', e => { if (e.key === 'Enter') sendHex(); });
+  for (const [name, hex] of CHIPS) {
+    const b = el('button', 'chip', name);
+    b.onclick = () => { $('hexIn').value = hex; };
+    $('hexChips').appendChild(b);
+  }
+  $('btnLogClear').onclick = () => Log.clear();
+  $('btnLogCopy').onclick = copyLog;
+  $('ver').textContent = APP_VERSION;
+
+  initPwa();
+
+  log('INFO', APP_VERSION);
+  log('INFO', 'Bereit. ' + (BLE.supported() ? 'Web Bluetooth vorhanden.' : 'KEIN Web Bluetooth.'));
+  log('INFO', 'Browser: ' + navigator.userAgent);
+
+  // Erster Start: erst einrichten, danach baut finishSetup() die Oberfläche
+  if (config) renderAll();
+  else { renderConn(); openSetup(); }
+
+  // Schon erlaubtes Gerät merken, damit „Verbinden“ ohne Auswahlfenster geht
+  if (BLE.supported()) {
+    BLE.known().then(dev => {
+      if (dev && !BLE.device) {
+        BLE.adopt(dev, true);
+        log('INFO', 'Bekanntes Gerät: ' + (dev.name || dev.id) + ' (Verbinden ohne Suche, experimentell)');
+        renderConn();
+      }
+    });
+  }
 }
 
 init();
