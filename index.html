@@ -240,6 +240,8 @@
   .opt .s { color: var(--muted); font-size: 14px; margin: 6px 0 0 36px; line-height: 1.35; }
   .opt .nm { margin: 10px 0 0 36px; }
   .opt .nm input { min-height: 44px; }
+  .optgroup { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 18px 4px 8px; }
+  .optgroup small { display: block; text-transform: none; letter-spacing: 0; font-weight: 400; margin-top: 2px; }
 
   /* Dialog + Toast */
   #sheet { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; }
@@ -500,7 +502,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 1.6 (19.12.2026)';
+const APP_VERSION = 'Ambi 1.7 (19.12.2026)';
 
 /* =====================================================================
    PROTOKOLL
@@ -1452,24 +1454,37 @@ const Queue = {
    EINRICHTUNG + ZUSTAND
    ===================================================================== */
 const ZBITS = [0x10, 0x20, 0x40];
+// Einrichtung nach Controllern. Jeder Controller hat digitale Ausgänge (Sinfonie, 7E)
+// und einfarbige RGB-Ausgänge (8E + Zonenmaske). Gesteuert wird immer: alle digitalen,
+// alle einfarbigen oder alles zusammen.
+// key 'strip' = Lichtleiste am Haupt-Controller, 'doors' = Lichtstreifen der Tür-Controller.
+// Türtaschen = Zonen 20 + 40 zusammen (welches Bit welche Tür ist: UNGETESTET).
+const DOOR_RGB = 0x60;
+const ZGROUPS = [0x10, DOOR_RGB];
 const SETUP_ITEMS = [
-  { key: 'strip', title: 'Lichtleiste', def: 'Leiste', tag: 'Sinfonie',
-    sub: 'Digitale LED-Leiste mit Laufeffekten am Armaturenbrett (Haupt-Controller).' },
-  { key: 'doors', title: 'Türleisten', def: 'Türleisten', tag: 'Sinfonie · Zusatz', noName: true,
-    sub: 'Digitale Leisten in den Türen an den Zusatz-Controllern. Laufen synchron mit der Lichtleiste.' },
-  { key: 0x10, title: 'Fußraum / Mitte', def: 'Fußraum', tag: 'RGB · Zone 1',
-    sub: 'Einfarbige RGB-LEDs am Haupt-Controller.' },
-  { key: 0x20, title: 'Türen', def: 'Türen', tag: 'RGB · Zone 2',
-    sub: 'Einfarbiges RGB-Türlicht (Zusatz-Controller nötig).' },
-  { key: 0x40, title: 'Hinten', def: 'Hinten', tag: 'RGB · Zone 3',
-    sub: 'Einfarbige RGB-LEDs hinten (Zusatz-Controller nötig).' }
+  { group: 'Haupt-Controller', gsub: 'vorne, mit QR-Code',
+    key: 'strip', title: 'Lichtleiste', def: 'Leiste', tag: 'digital',
+    sub: 'Digitale LED-Leiste mit Laufeffekten (Sinfonie), z. B. im Armaturenbrett.' },
+  { key: 0x10, title: 'Fußraum', def: 'Fußraum', tag: 'einfarbig',
+    sub: 'Einfarbige RGB-LEDs, z. B. im Fußraum oder in der Ladeschale.' },
+  { group: 'Tür-Controller', gsub: 'Zusatz-Controller, je einer pro Tür',
+    key: 'doors', title: 'Lichtstreifen', def: 'Türleisten', tag: 'digital', noName: true,
+    sub: 'Digitale Leisten in den Türen. Laufen zusammen mit der Lichtleiste vorne.' },
+  { key: DOOR_RGB, title: 'Türtaschen / Griffe', def: 'Türlicht', tag: 'einfarbig',
+    sub: 'Einfarbige RGB-LEDs in Türtaschen oder Griffen. UNGETESTET (Zonen 20 + 40).' }
 ];
 
 function normConfig(c) {
   if (!c || typeof c !== 'object') return null;
-  const zones = Array.isArray(c.zones) ? c.zones.map(Number).filter(z => ZBITS.indexOf(z) >= 0) : [];
+  let zones = Array.isArray(c.zones) ? c.zones.map(Number).filter(z => ZBITS.indexOf(z) >= 0) : [];
+  // Türlicht immer als Paar 20 + 40
+  if (zones.some(z => z & DOOR_RGB)) zones = zones.filter(z => !(z & DOOR_RGB)).concat([0x20, 0x40]);
+  zones.sort();
   const names = Object.assign({}, c.names || {});
-  return { strip: !!c.strip, doors: !!c.doors && !!c.strip, zones, names };
+  const dash = 'dash' in c ? !!c.dash : !!c.strip;
+  const doors = !!c.doors;
+  // strip = irgendeine digitale Leiste da (dann gibt es 7E-Befehle)
+  return { strip: dash || doors, dash, doors, zones, names };
 }
 
 let config = normConfig(Store.get('config', null));
@@ -1521,7 +1536,7 @@ function fixSel() {
 
 const isAllSel = () => state.sel.strip === !!(config && config.strip) && state.sel.mask === cfgMask();
 const rgbTarget = () => (state.sel.mask & cfgMask()) || cfgMask();
-function maskNames(mask) { return ZBITS.filter(b => mask & b).map(nameOf).join(' + '); }
+function maskNames(mask) { return ZGROUPS.filter(b => mask & b).map(nameOf).join(' + '); }
 function selText(s) {
   const p = [];
   if (s.strip) p.push(nameOf('strip'));
@@ -1676,8 +1691,8 @@ function carSvg() {
     <rect x="66" y="102" width="24" height="28" rx="7" fill="#1a1e25"/>
     <rect x="30" y="146" width="60" height="26" rx="8" fill="#1a1e25"/>
     <g class="lt f" data-z="16"><ellipse cx="42" cy="96" rx="10" ry="3.4"/><ellipse cx="78" cy="96" rx="10" ry="3.4"/></g>
-    <g class="lt f" data-z="32"><ellipse cx="23" cy="114" rx="2.2" ry="6"/><ellipse cx="23" cy="152" rx="2.2" ry="6"/><ellipse cx="97" cy="114" rx="2.2" ry="6"/><ellipse cx="97" cy="152" rx="2.2" ry="6"/></g>
-    <g class="lt f" data-z="64"><ellipse cx="42" cy="139" rx="10" ry="3.4"/><ellipse cx="78" cy="139" rx="10" ry="3.4"/></g>
+    <g class="lt f" data-z="32"><ellipse cx="23" cy="114" rx="2.2" ry="6"/><ellipse cx="97" cy="114" rx="2.2" ry="6"/></g>
+    <g class="lt f" data-z="64"><ellipse cx="23" cy="152" rx="2.2" ry="6"/><ellipse cx="97" cy="152" rx="2.2" ry="6"/></g>
     <g class="lt s" data-z="strip" stroke-width="3.6" stroke-linecap="round">${seg.dash}</g>
     <g class="lt s" data-z="strip" data-part="doors" stroke-width="3.6" stroke-linecap="round">${seg.doors}</g>
   </svg>`;
@@ -1734,12 +1749,12 @@ function paintCar(box, mode, draft) {
     p.style.removeProperty('--c');
     const doors = p.dataset.part === 'doors';
     if (mode === 'setup') {
-      const on = doors ? !!draft.doors : z === 'strip' ? draft.strip : draft.zones.indexOf(z) >= 0;
+      const on = doors ? !!draft.doors : z === 'strip' ? !!draft.dash : draft.zones.indexOf(z) >= 0;
       p.style.display = '';
       if (on) { p.style.setProperty('--c', '#4f8cff'); p.classList.add('lit'); }
       continue;
     }
-    const installed = doors ? config.strip && config.doors : z === 'strip' ? config.strip : config.zones.indexOf(z) >= 0;
+    const installed = doors ? config.doors : z === 'strip' ? config.dash : config.zones.indexOf(z) >= 0;
     p.style.display = installed ? '' : 'none';
     if (!installed) continue;
     const a = z === 'strip' ? state.last.strip : state.last.z[z];
@@ -1871,7 +1886,7 @@ function renderZones() {
   box.textContent = '';
   const parts = [];
   if (config.strip) parts.push('strip');
-  for (const z of config.zones) parts.push(z);
+  for (const g of ZGROUPS) if (cfgMask() & g) parts.push(g);
   $('zoneCard').hidden = parts.length < 2;
   if (parts.length >= 2) {
     const all = el('button', 'chip' + (isAllSel() ? ' on' : ''), 'Alle');
@@ -2274,7 +2289,7 @@ function renderScenes() {
    ===================================================================== */
 let draft = null;
 function openSetup() {
-  draft = config ? JSON.parse(JSON.stringify(config)) : { strip: false, zones: [], names: {} };
+  draft = config ? JSON.parse(JSON.stringify(config)) : { dash: false, doors: false, zones: [], names: {} };
   $('carSetup').innerHTML = carSvg();
   renderSetup();
   $('setup').hidden = false;
@@ -2283,8 +2298,14 @@ function openSetup() {
 function renderSetup() {
   const box = $('setupOpts');
   box.textContent = '';
+  const has = k => k === 'strip' ? !!draft.dash : k === 'doors' ? !!draft.doors : draft.zones.some(z => z & k);
   for (const it of SETUP_ITEMS) {
-    const on = it.key === 'strip' ? draft.strip : it.key === 'doors' ? !!draft.doors : draft.zones.indexOf(it.key) >= 0;
+    if (it.group) {
+      const g = el('div', 'optgroup', it.group);
+      g.appendChild(el('small', '', it.gsub));
+      box.appendChild(g);
+    }
+    const on = has(it.key);
     const card = el('div', 'opt' + (on ? ' on' : ''));
     const t = el('div', 't');
     t.appendChild(el('span', 'box', on ? '✓' : ''));
@@ -2306,12 +2327,11 @@ function renderSetup() {
     }
     card.onclick = () => {
       buzz();
-      // Türleisten hängen an der Lichtleiste: an = Leiste auch an, Leiste aus = Türleisten aus
-      if (it.key === 'strip') { draft.strip = !draft.strip; if (!draft.strip) draft.doors = false; }
-      else if (it.key === 'doors') { draft.doors = !draft.doors; if (draft.doors) draft.strip = true; }
+      if (it.key === 'strip') draft.dash = !draft.dash;
+      else if (it.key === 'doors') draft.doors = !draft.doors;
       else {
-        const i = draft.zones.indexOf(it.key);
-        if (i >= 0) draft.zones.splice(i, 1); else draft.zones.push(it.key);
+        const bits = ZBITS.filter(b => b & it.key);
+        draft.zones = on ? draft.zones.filter(z => !(z & it.key)) : draft.zones.concat(bits);
         draft.zones.sort();
       }
       renderSetup();
@@ -2319,7 +2339,7 @@ function renderSetup() {
     box.appendChild(card);
   }
   paintCar($('carSetup'), 'setup', draft);
-  $('btnSetupDone').disabled = !draft.strip && !draft.zones.length;
+  $('btnSetupDone').disabled = !draft.dash && !draft.doors && !draft.zones.length;
 }
 function finishSetup() {
   config = normConfig(draft);
@@ -2333,9 +2353,9 @@ function finishSetup() {
 }
 function cfgSummary() {
   const p = [];
-  if (config.strip) p.push(nameOf('strip'));
+  if (config.dash) p.push(nameOf('strip'));
   if (config.doors) p.push('Türleisten');
-  for (const z of config.zones) p.push(nameOf(z));
+  for (const g of ZGROUPS) if (cfgMask() & g) p.push(nameOf(g));
   return 'Verbaut: ' + p.join(', ');
 }
 
@@ -2381,7 +2401,7 @@ function renderBootCfg() {
   const bc = $('carBoot');
   if (!bc.firstChild) bc.innerHTML = carSvg();
   for (const p of bc.querySelectorAll('.lt')) {
-    const strip = p.dataset.z === 'strip' && (p.dataset.part !== 'doors' || !!(config && config.doors));
+    const strip = p.dataset.z === 'strip' && !!(config && (p.dataset.part === 'doors' ? config.doors : config.dash));
     p.style.display = strip ? '' : 'none';
     if (strip && !CarFx.items.has(p)) CarFx.start(p, { boot: true });
   }
