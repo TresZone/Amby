@@ -502,7 +502,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 1.7 (19.12.2026)';
+const APP_VERSION = 'Ambi 1.7.1 (19.12.2026)';
 
 /* =====================================================================
    PROTOKOLL
@@ -1466,7 +1466,7 @@ const SETUP_ITEMS = [
     key: 'strip', title: 'Lichtleiste', def: 'Leiste', tag: 'digital',
     sub: 'Digitale LED-Leiste mit Laufeffekten (Sinfonie), z. B. im Armaturenbrett.' },
   { key: 0x10, title: 'Fußraum', def: 'Fußraum', tag: 'einfarbig',
-    sub: 'Einfarbige RGB-LEDs, z. B. im Fußraum oder in der Ladeschale.' },
+    sub: 'Einfarbige RGB-LEDs, z. B. im Fußraum vorne und hinten oder in der Ladeschale.' },
   { group: 'Tür-Controller', gsub: 'Zusatz-Controller, je einer pro Tür',
     key: 'doors', title: 'Lichtstreifen', def: 'Türleisten', tag: 'digital', noName: true,
     sub: 'Digitale Leisten in den Türen. Laufen zusammen mit der Lichtleiste vorne.' },
@@ -1690,7 +1690,7 @@ function carSvg() {
     <rect x="30" y="102" width="24" height="28" rx="7" fill="#1a1e25"/>
     <rect x="66" y="102" width="24" height="28" rx="7" fill="#1a1e25"/>
     <rect x="30" y="146" width="60" height="26" rx="8" fill="#1a1e25"/>
-    <g class="lt f" data-z="16"><ellipse cx="42" cy="96" rx="10" ry="3.4"/><ellipse cx="78" cy="96" rx="10" ry="3.4"/></g>
+    <g class="lt f" data-z="16"><ellipse cx="42" cy="96" rx="10" ry="3.4"/><ellipse cx="78" cy="96" rx="10" ry="3.4"/><ellipse cx="42" cy="139" rx="10" ry="3.4"/><ellipse cx="78" cy="139" rx="10" ry="3.4"/></g>
     <g class="lt f" data-z="32"><ellipse cx="23" cy="114" rx="2.2" ry="6"/><ellipse cx="97" cy="114" rx="2.2" ry="6"/></g>
     <g class="lt f" data-z="64"><ellipse cx="23" cy="152" rx="2.2" ry="6"/><ellipse cx="97" cy="152" rx="2.2" ry="6"/></g>
     <g class="lt s" data-z="strip" stroke-width="3.6" stroke-linecap="round">${seg.dash}</g>
