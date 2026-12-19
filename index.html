@@ -164,6 +164,12 @@
   .tile::before { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.35); z-index: 0; }
   .tile > * { position: relative; z-index: 1; }
 
+  .colorpick { display: flex; align-items: center; gap: 12px; margin-top: 10px; color: var(--muted); font-size: 14px; }
+  .colorpick input { width: 56px; height: 44px; border: 0; padding: 0; background: none; border-radius: 10px; flex: 0 0 auto; }
+  .colorpick input::-webkit-color-swatch-wrapper { padding: 0; }
+  .colorpick input::-webkit-color-swatch { border: 0; border-radius: 10px; }
+  .preview { margin-top: 12px; font-size: 12px; color: var(--muted); white-space: pre-wrap; word-break: break-all; font-family: ui-monospace, Menlo, Consolas, monospace; }
+
   /* Debug */
   #log { background: #000; border-radius: 10px; padding: 8px; height: 260px; overflow-y: auto; margin-top: 10px;
     font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-all; }
@@ -231,6 +237,7 @@
     <div class="card" id="zoneCard">
       <h2>Zonen</h2>
       <div class="chips" id="zoneChips"></div>
+      <p class="hint" id="zoneHint" hidden>Lange drücken = Zonen kombinieren</p>
     </div>
 
     <div class="card">
@@ -359,6 +366,27 @@
         <button id="btnBootOff" class="btn">Aus</button>
       </div>
       <p class="hint">Effekt beim Einschalten der Zündung. Wird vermutlich im Controller gespeichert. Den aktuellen Wert kann die App nicht auslesen.</p>
+
+      <h2 class="mt" style="margin-top:18px">Startfarbe</h2>
+      <div class="chips" id="flowMode"></div>
+      <div class="colorpick" id="flowPickWrap"><input type="color" id="flowColor" value="#ffffff"><span>Startet in dieser Farbe, dann Wechsel zur gewählten Farbe</span></div>
+
+      <h2 class="mt" style="margin-top:18px">Laufrichtung</h2>
+      <label class="check"><input type="checkbox" id="bdHost"> Leiste läuft von Anfang bis Ende</label>
+      <label class="check"><input type="checkbox" id="bdSlaves"> Zusatz-Controller 1–4 ebenso</label>
+      <label class="check"><input type="checkbox" id="bdSym"> Symmetrisch</label>
+      <label class="check"><input type="checkbox" id="bdReflow"> Rückfluss</label>
+      <label class="check"><input type="checkbox" id="bdClassic"> Klassik-Modus</label>
+
+      <div id="reflowWrap">
+        <h2 class="mt" style="margin-top:14px">Farbe Rückfluss</h2>
+        <div class="chips" id="reflowMode"></div>
+        <div class="colorpick" id="reflowPickWrap"><input type="color" id="reflowColor" value="#ffffff"><span>Farbe des Rückflusses</span></div>
+      </div>
+
+      <div class="preview mono" id="bootPreview"></div>
+      <div class="row mt"><button id="btnBootSend" class="btn primary">An Controller senden</button></div>
+      <p class="hint">Aus dem Menü „Werkseinstellung“ der Original-App (Fließeffekt). Dass das die Startanimation steuert, ist nur vermutet. <span class="tag">UNGETESTET</span></p>
     </div>
 
     <details class="card" id="dbg">
@@ -410,7 +438,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 1.0 (19.12.2026)';
+const APP_VERSION = 'Ambi 1.1 (19.12.2026)';
 
 /* =====================================================================
    PROTOKOLL
@@ -488,6 +516,30 @@ const Proto = (() => {
     // xx: Bit0 = Boot-up-Effekt, Bit1 immer 1 → an = 03, aus = 02
     // UNGETESTET (Decompile). Wird vermutlich im Controller gespeichert.
     bootEffect(on) { return [0x7E, 0x07, 0x55, on ? 0x03 : 0x02, 0xF0, 0xFF, 0xFF, 0x00, 0xEF]; },
+
+    // Farbe des Fließeffekts: 7E 06 D1 rr gg bb tt FF EF
+    // tt = CC mit „Use transitional illusion colors“ (Regenbogen), sonst 00
+    // UNGETESTET (Decompile, Menü „Werkseinstellung“). Vermutlich die Startanimation.
+    flowColor(r, g, b, rainbow) { return [0x7E, 0x06, 0xD1, byte(r), byte(g), byte(b), rainbow ? 0xCC : 0x00, 0xFF, 0xEF]; },
+
+    // Farbe des Reflow-Effekts (Rückfluss): 7E 06 D4 rr gg bb tt FF EF, tt wie oben
+    // UNGETESTET (Decompile)
+    reflowColor(r, g, b, rainbow) { return [0x7E, 0x06, 0xD4, byte(r), byte(g), byte(b), rainbow ? 0xCC : 0x00, 0xFF, 0xEF]; },
+
+    // Richtung des Fließeffekts: 7E 03 D2 bb FF FF FF FF EF
+    // bb: Bit0 Haupt-Controller, Bit1–4 Zusatz 1–4 („von Anfang bis Ende“ = 1),
+    //     Bit5 Symmetrie, Bit6 Rückfluss, Bit7 Klassik-Modus.
+    // Bit5 und Bit6 setzt die Original-App umgekehrt (Schalter aus → Bit = 1).
+    // UNGETESTET (Decompile)
+    flowDirection(o) {
+      let b = 0;
+      if (o.host) b |= 0x01;
+      if (o.slaves) b |= 0x1E;
+      if (!o.sym) b |= 0x20;
+      if (!o.reflow) b |= 0x40;
+      if (o.classic) b |= 0x80;
+      return [0x7E, 0x03, 0xD2, b, 0xFF, 0xFF, 0xFF, 0xFF, 0xEF];
+    },
 
     // "7E 07 05..." / "0x7E,0x07" / "7E0705" -> [0x7E, 0x07, 0x05]
     parseHex(str) {
@@ -1487,22 +1539,45 @@ function renderZones() {
   for (const k of parts) {
     const on = k === 'strip' ? state.sel.strip : !!(state.sel.mask & k);
     const b = el('button', 'chip' + (on && !isAllSel() ? ' on' : ''), nameOf(k));
-    b.onclick = () => {
-      buzz();
-      // Aus „Alle“ heraus: nur diese Zone wählen. Sonst umschalten.
-      if (isAllSel()) state.sel = k === 'strip' ? { strip: true, mask: 0 } : { strip: false, mask: k };
-      else if (k === 'strip') state.sel = { strip: !state.sel.strip, mask: state.sel.mask };
-      else state.sel = { strip: state.sel.strip, mask: state.sel.mask ^ k };
+    // Tippen: nur diese Zone. Lange drücken: Zone dazunehmen/wegnehmen.
+    onTapOrHold(b, () => {
+      state.sel = k === 'strip' ? { strip: true, mask: 0 } : { strip: false, mask: k };
+      saveSel();
+    }, () => {
+      const base = isAllSel() ? { strip: false, mask: 0 } : state.sel;
+      state.sel = k === 'strip' ? { strip: !base.strip, mask: base.mask } : { strip: base.strip, mask: base.mask ^ k };
       if (!state.sel.strip && !state.sel.mask) state.sel = { strip: !!config.strip, mask: cfgMask() };
       saveSel();
-    };
+      toast('Kombiniert: ' + selText(state.sel));
+    });
     box.appendChild(b);
   }
+  $('zoneHint').hidden = parts.length < 3;
   renderCurLine();
   renderBriHint();
   $('rgbTarget').textContent = maskNames(rgbTarget()) || '–';
 }
 function saveSel() { Store.set('sel2', state.sel); renderZones(); }
+
+// Kurz tippen oder lange drücken (ca. 0,45 s)
+function onTapOrHold(btn, onTap, onHold) {
+  let timer = null, held = false;
+  const cancel = () => { clearTimeout(timer); timer = null; };
+  btn.addEventListener('pointerdown', () => {
+    held = false;
+    cancel();
+    timer = setTimeout(() => { timer = null; held = true; try { if (navigator.vibrate) navigator.vibrate(25); } catch (_) {} onHold(); }, 450);
+  });
+  btn.addEventListener('pointerup', cancel);
+  btn.addEventListener('pointerleave', cancel);
+  btn.addEventListener('pointercancel', cancel);
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+  btn.addEventListener('click', () => {
+    if (held) { held = false; return; }
+    buzz();
+    onTap();
+  });
+}
 
 function renderCurLine() {
   $('curDot').style.background = state.color;
@@ -1887,6 +1962,65 @@ function cfgSummary() {
 
 
 /* =====================================================================
+   STARTANIMATION: Farbe + Laufrichtung (Fließeffekt), alles UNGETESTET
+   Der Controller kann die Werte nicht zurückmelden, darum merkt sich die
+   App nur, was zuletzt gesendet bzw. eingestellt wurde.
+   ===================================================================== */
+const bootCfg = Object.assign({ flowRainbow: true, flowHex: '#ffffff', reflowRainbow: false, reflowHex: '#ffffff',
+  host: true, slaves: true, sym: false, reflow: false, classic: false }, Store.get('bootCfg', {}));
+
+function bootCmds() {
+  const f = hexToRgb(bootCfg.flowHex), r = hexToRgb(bootCfg.reflowHex);
+  const out = [[Proto.flowColor(f[0], f[1], f[2], bootCfg.flowRainbow), 'Startfarbe ' + (bootCfg.flowRainbow ? 'Regenbogen' : bootCfg.flowHex)]];
+  if (bootCfg.reflow) out.push([Proto.reflowColor(r[0], r[1], r[2], bootCfg.reflowRainbow), 'Farbe Rückfluss ' + (bootCfg.reflowRainbow ? 'Regenbogen' : bootCfg.reflowHex)]);
+  out.push([Proto.flowDirection(bootCfg), 'Laufrichtung']);
+  return out;
+}
+
+function renderBootCfg() {
+  const mode = (boxId, key, pickId) => {
+    const box = $(boxId);
+    box.textContent = '';
+    for (const [rb, label] of [[true, '🌈 Regenbogen'], [false, 'Eigene Farbe']]) {
+      const b = el('button', 'chip' + (bootCfg[key] === rb ? ' on' : ''), label);
+      b.onclick = () => { buzz(); bootCfg[key] = rb; saveBootCfg(); };
+      box.appendChild(b);
+    }
+    $(pickId).hidden = bootCfg[key];
+  };
+  mode('flowMode', 'flowRainbow', 'flowPickWrap');
+  mode('reflowMode', 'reflowRainbow', 'reflowPickWrap');
+  $('flowColor').value = bootCfg.flowHex;
+  $('reflowColor').value = bootCfg.reflowHex;
+  $('bdHost').checked = bootCfg.host;
+  $('bdSlaves').checked = bootCfg.slaves;
+  $('bdSym').checked = bootCfg.sym;
+  $('bdReflow').checked = bootCfg.reflow;
+  $('bdClassic').checked = bootCfg.classic;
+  $('reflowWrap').hidden = !bootCfg.reflow;
+  $('bootPreview').textContent = 'Sendet:\n' + bootCmds().map(c => Proto.toHex(c[0])).join('\n');
+}
+function saveBootCfg() { Store.set('bootCfg', bootCfg); renderBootCfg(); }
+
+function initBootCfg() {
+  $('flowColor').oninput = e => { bootCfg.flowHex = e.target.value; saveBootCfg(); };
+  $('reflowColor').oninput = e => { bootCfg.reflowHex = e.target.value; saveBootCfg(); };
+  for (const [id, key] of [['bdHost', 'host'], ['bdSlaves', 'slaves'], ['bdSym', 'sym'], ['bdReflow', 'reflow'], ['bdClassic', 'classic']]) {
+    $(id).onchange = e => { bootCfg[key] = e.target.checked; saveBootCfg(); };
+  }
+  $('btnBootSend').onclick = async () => {
+    buzz();
+    const cmds = bootCmds();
+    const ok = await ask('An Controller senden?',
+      'UNGETESTET. Wird vermutlich dauerhaft im Controller gespeichert.\n' + cmds.map(c => Proto.toHex(c[0])).join('\n'), 'Senden');
+    if (!ok) return;
+    for (const [bytes, label] of cmds) Queue.add(bytes, label);
+  };
+  renderBootCfg();
+}
+
+
+/* =====================================================================
    PWA: Installieren + Offline
    ===================================================================== */
 let installEvt = null;
@@ -2097,6 +2231,7 @@ function init() {
     }
     Queue.add(Proto.bootEffect(on), 'Startanimation ' + (on ? 'an' : 'aus'));
   };
+  initBootCfg();
   $('btnBootOn').onclick = () => boot(true);
   $('btnBootOff').onclick = () => boot(false);
 
