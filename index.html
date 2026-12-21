@@ -77,9 +77,14 @@
   .tag.ok { color: var(--ok); border-color: var(--ok); }
   .mt { margin-top: 10px; }
   input[type=range] { width: 100%; height: 40px; accent-color: var(--accent); margin: 0; }
-  input[type=text] { width: 100%; min-height: 50px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg);
+  input[type=text], input[type=number] { width: 100%; min-height: 50px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg);
     color: var(--text); font-size: 16px; padding: 0 12px; }
   input.mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .numrow { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .numrow label { flex: 1; font-size: 15px; }
+  .numrow input { width: 110px; flex: 0 0 auto; text-align: center; font-size: 18px; }
+  .chips.order .chip { flex: 1 1 28%; }
+  .lastsent { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
   label.check { display: flex; align-items: center; gap: 12px; min-height: 44px; color: var(--text); font-size: 15px; }
   label.check input { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--accent); }
 
@@ -421,6 +426,36 @@
       <div id="installBox"></div>
     </div>
 
+    <div class="card" id="wiringCard">
+      <h2>Leisten einstellen <span class="tag">UNGETESTET</span></h2>
+      <p class="hint" style="margin-top:0">Nur ändern, wenn etwas falsch aussieht. Wird dauerhaft im Controller gespeichert, die App kann die alten Werte nicht auslesen.</p>
+
+      <div id="ledCountWrap">
+        <h2 class="mt" style="margin-top:14px">LED-Anzahl</h2>
+        <p class="hint" style="margin-top:0">Wenn Effekte zu früh enden oder über die Leiste hinauslaufen. Der Controller startet danach neu.</p>
+        <div class="numrow"><label for="ledHost">Lichtleiste vorne</label><input type="number" id="ledHost" min="15" max="255" step="1" inputmode="numeric" placeholder="z. B. 80"></div>
+        <div id="ledSlaves"></div>
+        <div class="row mt"><button id="btnLedSend" class="btn primary">LED-Anzahl senden</button></div>
+        <p class="lastsent" id="ledLast"></p>
+      </div>
+
+      <div id="orderStripWrap">
+        <h2 class="mt" style="margin-top:18px">Farbreihenfolge Lichtleiste</h2>
+        <p class="hint" style="margin-top:0">Erst „Rot testen“. Leuchtet es nicht rot, eine andere Reihenfolge senden und nochmal testen.</p>
+        <div class="row"><button id="btnTestStrip" class="btn">Rot testen</button></div>
+        <div class="chips order mt" id="orderStrip"></div>
+        <p class="lastsent" id="orderStripLast"></p>
+      </div>
+
+      <div id="orderRgbWrap">
+        <h2 class="mt" style="margin-top:18px">Farbreihenfolge einfarbig</h2>
+        <p class="hint" style="margin-top:0">Für Fußraum und Türtaschen. Erst „Rot testen“, dann wie oben.</p>
+        <div class="row"><button id="btnTestRgb" class="btn">Rot testen</button></div>
+        <div class="chips order mt" id="orderRgb"></div>
+        <p class="lastsent" id="orderRgbLast"></p>
+      </div>
+    </div>
+
     <div class="card">
       <h2>Startanimation <span class="tag">UNGETESTET</span></h2>
       <div class="row">
@@ -502,7 +537,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 1.7.1 (19.12.2026)';
+const APP_VERSION = 'Ambi 1.8 (21.12.2026)';
 
 /* =====================================================================
    PROTOKOLL
@@ -517,6 +552,7 @@ const Proto = (() => {
   const byte = v => Math.max(0, Math.min(255, Math.round(Number(v) || 0)));
   const zm = m => byte(m) & 0x70;
   const ZONE = { MITTE: 0x10, TUEREN: 0x20, HINTEN: 0x40 };
+  const orderBytes = o => String(o).toUpperCase().split('').map(ch => ({ R: 0x01, G: 0x02, B: 0x03 })[ch]);
 
   return {
     ZONE,
@@ -604,6 +640,20 @@ const Proto = (() => {
       if (o.classic) b |= 0x80;
       return [0x7E, 0x03, 0xD2, b, 0xFF, 0xFF, 0xFF, 0xFF, 0xEF];
     },
+
+    // LED-Anzahl („Symphony-Gruppenpunkte“): 7E 07 D0 hh s1 s2 s3 s4 EF
+    // hh = Haupt-Controller, s1–s4 = Tür-Controller 1–4, je 15–255. Gerät startet neu.
+    // UNGETESTET (Decompile), dauerhaft gespeichert
+    ledCount(host, s1, s2, s3, s4) {
+      const n = v => Math.max(15, byte(v));
+      return [0x7E, 0x07, 0xD0, n(host), n(s1), n(s2), n(s3), n(s4), 0xEF];
+    },
+
+    // Farbreihenfolge („Leitungen“): a b c mit R = 01, G = 02, B = 03, z. B. GRB = 02 01 03
+    // Leiste: 7E 07 81 a b c F0 00 EF · einfarbig: 8E 05 81 a b c F0
+    // UNGETESTET (Decompile), dauerhaft gespeichert
+    stripOrder(order) { const [a, b, c] = orderBytes(order); return [0x7E, 0x07, 0x81, a, b, c, 0xF0, 0x00, 0xEF]; },
+    rgbOrder(order) { const [a, b, c] = orderBytes(order); return [0x8E, 0x05, 0x81, a, b, c, 0xF0]; },
 
     // "7E 07 05..." / "0x7E,0x07" / "7E0705" -> [0x7E, 0x07, 0x05]
     parseHex(str) {
@@ -2427,6 +2477,94 @@ function initBootCfg() {
 
 
 /* =====================================================================
+   LEISTEN EINSTELLEN: LED-Anzahl + Farbreihenfolge (Werkseinstellung)
+   UNGETESTET, dauerhaft im Controller. Die App merkt sich nur, was sie
+   zuletzt gesendet hat (auslesen geht nicht).
+   ===================================================================== */
+const ORDERS = ['RGB', 'RBG', 'GRB', 'GBR', 'BRG', 'BGR'];
+const wiring = Object.assign({ host: null, slaves: [null, null, null, null], strip: null, rgb: null, at: {} }, Store.get('wiring', {}));
+function saveWiring() { Store.set('wiring', wiring); renderWiring(); }
+const sentText = (what, k) => wiring.at[k] ? 'Zuletzt gesendet: ' + what + ' (' + wiring.at[k] + ')' : 'Noch nichts gesendet.';
+const today = () => new Date().toLocaleDateString('de-DE');
+
+function renderWiring() {
+  if (!config) return;
+  $('wiringCard').hidden = !config.strip && !cfgMask();
+  $('ledCountWrap').hidden = !config.strip;
+  $('orderStripWrap').hidden = !config.strip;
+  $('orderRgbWrap').hidden = !cfgMask();
+
+  if (document.activeElement !== $('ledHost')) $('ledHost').value = wiring.host || '';
+  const box = $('ledSlaves');
+  box.textContent = '';
+  if (config.doors) {
+    for (let i = 0; i < 4; i++) {
+      const row = el('div', 'numrow');
+      const lab = el('label', '', 'Tür-Controller ' + (i + 1));
+      const inp = el('input');
+      inp.type = 'number'; inp.min = 15; inp.max = 255; inp.inputMode = 'numeric'; inp.id = 'ledSlave' + i;
+      inp.placeholder = 'wie vorne';
+      inp.value = wiring.slaves[i] || '';
+      lab.htmlFor = inp.id;
+      row.appendChild(lab); row.appendChild(inp);
+      box.appendChild(row);
+    }
+  }
+  $('ledLast').textContent = sentText(wiring.host + (config.doors ? ' / ' + wiring.slaves.map(v => v || wiring.host).join(' / ') : ''), 'led');
+
+  const chips = (boxId, key, make, label) => {
+    const b = $(boxId);
+    b.textContent = '';
+    for (const o of ORDERS) {
+      const c = el('button', 'chip' + (wiring[key] === o ? ' on' : ''), o);
+      c.onclick = async () => {
+        buzz();
+        const bytes = make(o);
+        if (!await ask('Farbreihenfolge ' + o + '?', 'UNGETESTET. ' + label + ', wird dauerhaft im Controller gespeichert.\nSendet: ' + Proto.toHex(bytes), 'Senden')) return;
+        Queue.add(bytes, 'Farbreihenfolge ' + label + ' ' + o);
+        wiring[key] = o; wiring.at[key] = today();
+        saveWiring();
+      };
+      b.appendChild(c);
+    }
+  };
+  chips('orderStrip', 'strip', Proto.stripOrder, 'Lichtleiste');
+  chips('orderRgb', 'rgb', Proto.rgbOrder, 'einfarbige LEDs');
+  $('orderStripLast').textContent = sentText(wiring.strip, 'strip');
+  $('orderRgbLast').textContent = sentText(wiring.rgb, 'rgb');
+}
+
+function initWiring() {
+  const num = v => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? n : null; };
+  $('btnLedSend').onclick = async () => {
+    buzz();
+    const host = num($('ledHost').value);
+    if (!host || host < 15 || host > 255) { toast('Bitte eine Zahl von 15 bis 255 eingeben'); return; }
+    // Ohne Tür-Controller bekommen die Plätze 1–4 denselben Wert wie vorne (Regel: Tür ≤ vorne)
+    const slaves = [0, 1, 2, 3].map(i => {
+      const inp = $('ledSlave' + i);
+      const v = inp ? num(inp.value) : null;
+      return v ? Math.min(255, Math.max(15, v)) : host;
+    });
+    if (slaves.some(v => v > host)) { toast('Türen dürfen nicht mehr LEDs haben als vorne'); return; }
+    const bytes = Proto.ledCount(host, ...slaves);
+    const warn = host < 80 ? '\nAchtung: Laut Original-App soll der Haupt-Controller mindestens 80 haben.' : '';
+    if (!await ask('LED-Anzahl ' + host + ' senden?',
+      'UNGETESTET. Wird dauerhaft gespeichert, der Controller startet danach neu (Verbindung kurz weg).' + warn + '\nSendet: ' + Proto.toHex(bytes), 'Senden')) return;
+    Queue.add(bytes, 'LED-Anzahl ' + host + (config.doors ? ' / ' + slaves.join(' / ') : ''));
+    wiring.host = host;
+    wiring.slaves = config.doors ? slaves : [null, null, null, null];
+    wiring.at.led = today();
+    saveWiring();
+  };
+  $('ledHost').onchange = () => { const v = num($('ledHost').value); if (v) { wiring.host = v; Store.set('wiring', wiring); } };
+  $('btnTestStrip').onclick = () => { buzz(); Queue.add(Proto.color(255, 0, 0), 'Test Rot · Lichtleiste'); };
+  $('btnTestRgb').onclick = () => { buzz(); const m = cfgMask(); if (m) Queue.add(Proto.zoneColor(255, 0, 0, m), 'Test Rot · ' + maskNames(m)); };
+  renderWiring();
+}
+
+
+/* =====================================================================
    PWA: Installieren + Offline
    ===================================================================== */
 let installEvt = null;
@@ -2635,6 +2773,7 @@ function renderAll() {
   showTab(state.tab);
   $('cfgText').textContent = cfgSummary();
   renderBootCfg();
+  renderWiring();
   renderConn();
   renderInstall();
 }
@@ -2760,6 +2899,7 @@ function init() {
     Queue.add(Proto.bootEffect(on), 'Startanimation ' + (on ? 'an' : 'aus'));
   };
   initBootCfg();
+  initWiring();
   $('btnBootOn').onclick = () => boot(true);
   $('btnBootOff').onclick = () => boot(false);
 
