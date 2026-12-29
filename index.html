@@ -345,8 +345,9 @@
 
     <div id="seg-leiste">
       <div class="card">
-        <h2>Tempo <span class="tag">UNGETESTET</span><span class="val" id="spdVal">50</span></h2>
-        <input type="range" id="spd" min="0" max="100" step="1" value="50">
+        <h2>Tempo <span class="tag ok">OK</span><span class="val" id="spdVal">85</span></h2>
+        <input type="range" id="spd" min="0" max="100" step="1" value="85">
+        <p class="hint">Normal ist etwa 85. Unter 80 wird es ruckelig.</p>
         <h2 class="mt">Helligkeit Leiste <span class="tag ok">OK</span><span class="val" id="bri2Val">100</span></h2>
         <input type="range" id="bri2" min="0" max="100" step="1" value="100">
         <div class="row mt">
@@ -355,7 +356,7 @@
       </div>
       <div class="chips small" id="fxCats" style="margin-bottom:10px"></div>
       <div id="fxList"></div>
-      <p class="hint">Laufeffekte gehen an die Lichtleiste (Sinfonie, 7E). Alle Effekte <span class="tag">UNGETESTET</span></p>
+      <p class="hint">Laufeffekte gehen an die Lichtleiste (Sinfonie, 7E). Die Vorschau stimmt bisher bei ID 01 bis 16, der Rest ist geschätzt.</p>
     </div>
 
     <div id="seg-kombi">
@@ -366,17 +367,17 @@
     <div id="seg-rgb">
       <div class="card">
         <h2>Geht an <span class="val" id="rgbTarget">–</span></h2>
-        <h2 class="mt">Tempo RGB <span class="tag">UNGETESTET</span><span class="val" id="spdRgbVal">50</span></h2>
+        <h2 class="mt">Tempo RGB <span class="tag ok">OK</span><span class="val" id="spdRgbVal">50</span></h2>
         <input type="range" id="spdRgb" min="0" max="100" step="1" value="50">
         <p class="hint">Zonen wählst du im Tab „Licht“.</p>
       </div>
       <div id="buntList"></div>
-      <p class="hint">RGB-Modi (Bunt-Kanal, 8E) <span class="tag">UNGETESTET</span></p>
+      <p class="hint">RGB-Modi (Bunt-Kanal, 8E) <span class="tag ok">OK</span></p>
     </div>
 
     <div id="seg-musik">
       <div class="card">
-        <h2>Musik über Mikro im Controller <span class="tag">UNGETESTET</span></h2>
+        <h2>Musik über Mikro im Controller <span class="tag ok">OK</span></h2>
         <div id="musicStrip"></div>
         <div id="musicRgb"></div>
         <h2 class="mt">Empfindlichkeit <span class="val" id="micVal">50</span></h2>
@@ -457,23 +458,26 @@
     </div>
 
     <div class="card">
-      <h2>Startanimation <span class="tag">UNGETESTET</span></h2>
+      <h2>Startanimation</h2>
       <div class="row">
         <button id="btnBootOn" class="btn">An</button>
         <button id="btnBootOff" class="btn">Aus</button>
       </div>
-      <p class="hint">Effekt beim Einschalten der Zündung. Wird vermutlich im Controller gespeichert. Den aktuellen Wert kann die App nicht auslesen.</p>
+      <p class="hint">Schaltet die Animation beim Einschalten der Zündung an oder aus <span class="tag">UNGETESTET</span>. Den aktuellen Wert kann die App nicht auslesen.</p>
 
       <h2 class="mt" style="margin-top:18px">Startfarbe</h2>
       <div class="chips" id="flowMode"></div>
       <div class="colorpick" id="flowPickWrap"><input type="color" id="flowColor" value="#ffffff"><span>Startet in dieser Farbe, dann Wechsel zur gewählten Farbe</span></div>
 
       <h2 class="mt" style="margin-top:18px">Laufrichtung</h2>
-      <label class="check"><input type="checkbox" id="bdHost"> Leiste läuft von Anfang bis Ende</label>
-      <label class="check"><input type="checkbox" id="bdSlaves"> Zusatz-Controller 1–4 ebenso</label>
-      <label class="check"><input type="checkbox" id="bdSym"> Symmetrisch</label>
-      <label class="check"><input type="checkbox" id="bdReflow"> Rückfluss</label>
-      <label class="check"><input type="checkbox" id="bdClassic"> Klassik-Modus</label>
+      <div class="chips" id="dirMode"></div>
+      <div id="dirSlavesWrap">
+        <p class="hint">Türleisten <span class="tag">UNGETESTET</span></p>
+        <div class="chips" id="dirSlavesMode"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="bdReflow"> Rückfluss (läuft danach wieder zurück)</label>
+      <label class="check"><input type="checkbox" id="bdClassic"> Klassik-Modus (weißer Punkt, dann Regenbogen)</label>
+      <label class="check"><input type="checkbox" id="bdSym"> Symmetrisch <span class="tag">UNGETESTET</span></label>
 
       <div id="reflowWrap">
         <h2 class="mt" style="margin-top:14px">Farbe Rückfluss</h2>
@@ -482,10 +486,10 @@
       </div>
 
       <div class="bootcar"><div class="car" id="carBoot"></div>
-        <p class="hint">Vorschau ≈: Licht läuft von vorne nach hinten, beim Rückfluss wieder nach vorne. <span class="tag">UNGETESTET</span></p></div>
+        <p class="hint"><span id="bootHint"></span></p></div>
       <div class="preview mono" id="bootPreview"></div>
       <div class="row mt"><button id="btnBootSend" class="btn primary">An Controller senden</button></div>
-      <p class="hint">Aus dem Menü „Werkseinstellung“ der Original-App (Fließeffekt). Dass das die Startanimation steuert, ist nur vermutet. <span class="tag">UNGETESTET</span></p>
+      <p class="hint">Bleibt im Controller gespeichert. Zu sehen beim nächsten Einschalten der Zündung.</p>
     </div>
 
     <details class="card" id="dbg">
@@ -537,7 +541,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 1.8 (21.12.2026)';
+const APP_VERSION = 'Ambi 1.9 (29.12.2026)';
 
 /* =====================================================================
    PROTOKOLL
@@ -581,19 +585,19 @@ const Proto = (() => {
     zoneBrightness(x, mask) { return [0x8E, 0x07, 0x01, byte(x), 0x00, 0xFF, 0x02, 0x01, zm(mask)]; },
 
     // Tempo Leiste: 7E 07 02 vv FF FF FF 00 EF
-    // UNGETESTET (Decompile). Ob groß = schnell ist, ist unbekannt.
+    // BESTÄTIGT 29.12.2026: groß = schnell, normal etwa 80–90, unter 80 ruckelig
     speed(v) { return [0x7E, 0x07, 0x02, byte(v), 0xFF, 0xFF, 0xFF, 0x00, 0xEF]; },
 
     // Tempo RGB: 8E 03 02 vv MM
-    // UNGETESTET (Decompile)
+    // BESTÄTIGT 29.12.2026 (Fußraum)
     zoneSpeed(v, mask) { return [0x8E, 0x03, 0x02, byte(v), zm(mask)]; },
 
     // Laufeffekt Leiste: 7E 07 03 vv 06 FF FF 00 EF
-    // UNGETESTET (Decompile, IDs 00–E9)
+    // BESTÄTIGT 29.12.2026 (IDs und Richtung wirken, viele Vorschauen sind noch geschätzt)
     effect(v) { return [0x7E, 0x07, 0x03, byte(v), 0x06, 0xFF, 0xFF, 0x00, 0xEF]; },
 
     // RGB-Modus: 8E 04 03 vv 03 MM
-    // UNGETESTET (Decompile, IDs 80–B2)
+    // BESTÄTIGT 29.12.2026 (Fußraum, Zone 10)
     zoneMode(v, mask) { return [0x8E, 0x04, 0x03, byte(v), 0x03, zm(mask)]; },
 
     // Szene Leiste: 7E 07 31 ss 07 FF FF 00 EF
@@ -601,11 +605,11 @@ const Proto = (() => {
     scene(s) { return [0x7E, 0x07, 0x31, byte(s), 0x07, 0xFF, 0xFF, 0x00, 0xEF]; },
 
     // Musik über Controller-Mikro, Leiste: 7E 07 03 vv 04 FF FF 00 EF (vv 80–87)
-    // UNGETESTET (Decompile)
+    // BESTÄTIGT 29.12.2026
     music(v) { return [0x7E, 0x07, 0x03, byte(v), 0x04, 0xFF, 0xFF, 0x00, 0xEF]; },
 
     // Musik RGB: 8E 04 03 vv 04 MM (vv 80–83)
-    // UNGETESTET (Decompile)
+    // BESTÄTIGT 29.12.2026 (Fußraum)
     zoneMusic(v, mask) { return [0x8E, 0x04, 0x03, byte(v), 0x04, zm(mask)]; },
 
     // Mikro-Empfindlichkeit: 7E 07 06 vv FF FF FF 00 EF (0–100)
@@ -619,24 +623,24 @@ const Proto = (() => {
 
     // Farbe des Fließeffekts: 7E 06 D1 rr gg bb tt FF EF
     // tt = CC mit „Use transitional illusion colors“ (Regenbogen), sonst 00
-    // UNGETESTET (Decompile, Menü „Werkseinstellung“). Vermutlich die Startanimation.
+    // BESTÄTIGT 29.12.2026: Startfarbe der Startanimation, bleibt gespeichert
     flowColor(r, g, b, rainbow) { return [0x7E, 0x06, 0xD1, byte(r), byte(g), byte(b), rainbow ? 0xCC : 0x00, 0xFF, 0xEF]; },
 
     // Farbe des Reflow-Effekts (Rückfluss): 7E 06 D4 rr gg bb tt FF EF, tt wie oben
-    // UNGETESTET (Decompile)
+    // BESTÄTIGT 29.12.2026
     reflowColor(r, g, b, rainbow) { return [0x7E, 0x06, 0xD4, byte(r), byte(g), byte(b), rainbow ? 0xCC : 0x00, 0xFF, 0xEF]; },
 
     // Richtung des Fließeffekts: 7E 03 D2 bb FF FF FF FF EF
-    // bb: Bit0 Haupt-Controller, Bit1–4 Zusatz 1–4 („von Anfang bis Ende“ = 1),
-    //     Bit5 Symmetrie, Bit6 Rückfluss, Bit7 Klassik-Modus.
-    // Bit5 und Bit6 setzt die Original-App umgekehrt (Schalter aus → Bit = 1).
-    // UNGETESTET (Decompile)
+    // BESTÄTIGT 29.12.2026: Bit0 Haupt-Controller: 1 = von hinten nach vorne, 0 = von vorne nach hinten
+    //                       Bit6 = 1: Rückfluss an, 0: aus · Bit7 = 1: Klassik-Modus
+    // UNGETESTET: Bit1–4 Tür-Controller 1–4 (vermutlich wie Bit0), Bit5 = 1: symmetrisch.
+    //             Mit Bit5 = 0 lief die Animation am Auto nicht symmetrisch.
     flowDirection(o) {
       let b = 0;
       if (o.host) b |= 0x01;
       if (o.slaves) b |= 0x1E;
-      if (!o.sym) b |= 0x20;
-      if (!o.reflow) b |= 0x40;
+      if (o.sym) b |= 0x20;
+      if (o.reflow) b |= 0x40;
       if (o.classic) b |= 0x80;
       return [0x7E, 0x03, 0xD2, b, 0xFF, 0xFF, 0xFF, 0xFF, 0xEF];
     },
@@ -685,8 +689,8 @@ const hex2 = v => v.toString(16).padStart(2, '0').toUpperCase();
    ===================================================================== */
 const COL = {
   R: [255, 0, 0], O: [255, 110, 0], OR: [255, 55, 0], Y: [255, 210, 0], YG: [170, 255, 0],
-  G: [0, 255, 0], T: [0, 255, 170], C: [0, 230, 255], BB: [0, 160, 255], B: [0, 40, 255],
-  P: [160, 0, 255], W: [255, 255, 255], K: [0, 0, 0]
+  G: [0, 255, 0], T: [0, 255, 170], C: [0, 230, 255], BB: [0, 215, 255], B: [0, 40, 255],
+  P: [200, 0, 255], W: [255, 255, 255], K: [0, 0, 0]
 };
 const COL_DE = {
   R: 'Rot', O: 'Orange', OR: 'Orangerot', Y: 'Gelb', YG: 'Gelbgrün', G: 'Grün', T: 'Grünblau',
@@ -698,9 +702,9 @@ const palName = p => p === '*' ? 'Bunt' : p === 'R-G-B' ? 'RGB' : p.split('-').m
 
 // Effekt-Typen: Name, Kategorie, Paar (= Vorwärts/Rückwärts als zwei IDs)
 const FX_TYPES = {
-  auto:       ['Auto-Durchlauf', 'verlauf', false],
   iris:       ['Regenbogen', 'verlauf', true],
-  trans:      ['Hell-Dunkel', 'verlauf', true],
+  blocks:     ['Farbblöcke', 'verlauf', true],
+  blocks6:    ['Sechs Farben auf', 'verlauf', true],
   tail:       ['Schweif', 'lauf', true],
   water:      ['Fließend', 'fluss', true],
   close:      ['Vorhang', 'vorhang', true],
@@ -722,23 +726,28 @@ const FX_TYPES = {
   stack:      ['Stapeln', 'spezial', false],
   fade:       ['Übergang', 'spezial', false]
 };
-const NO_PAL_NAME = { auto: 1, iris: 1, gradient: 1, energy: 1, opening: 1 };
+const NO_PAL_NAME = { iris: 1, gradient: 1, energy: 1, opening: 1 };
 
-// [erste ID, Typ, Farben]
+// Die sieben Farben der „Colorful“-Blöcke, in der Reihenfolge aus dem Video
+const SEVEN = ['R', 'G', 'B', 'Y', 'BB', 'P', 'W'];
+
+// [erste ID, Typ, Farben]. „YBP“ ist im Video (07) Gelb-Hellblau-Lila, darum überall Y-BB-P.
 const FX_DEFS = [
-  [0x00, 'auto', '*'], [0x01, 'iris', '*'],
-  [0x03, 'trans', '*'], [0x05, 'trans', 'R-G-B'], [0x07, 'trans', 'Y-B-P'], [0x09, 'trans', 'R'], [0x0B, 'trans', 'G'],
-  [0x0D, 'trans', 'B'], [0x0F, 'trans', 'BB'], [0x11, 'trans', 'Y'], [0x13, 'trans', 'P'], [0x15, 'trans', 'W'],
+  // 00–16 nach Philipps Test und Videos vom 29.12.2026: 00 sieht aus wie 01/02.
+  // 03–08: drei Farbblöcke auf der Leiste, dazwischen dunkel. 09–16: sechs Farben, dazwischen die genannte Farbe.
+  [0x00, 'iris', '*'], [0x01, 'iris', '*'],
+  [0x03, 'blocks', SEVEN.join('-')], [0x05, 'blocks', 'R-G-B'], [0x07, 'blocks', 'Y-BB-P'], [0x09, 'blocks6', 'R'], [0x0B, 'blocks6', 'G'],
+  [0x0D, 'blocks6', 'B'], [0x0F, 'blocks6', 'BB'], [0x11, 'blocks6', 'Y'], [0x13, 'blocks6', 'P'], [0x15, 'blocks6', 'W'],
   [0x17, 'tail', '*'], [0x19, 'tail', 'R'], [0x1B, 'tail', 'G'], [0x1D, 'tail', 'B'], [0x1F, 'tail', 'Y'],
   [0x21, 'tail', 'BB'], [0x23, 'tail', 'P'], [0x25, 'tail', 'W'],
-  [0x27, 'water', '*'], [0x29, 'water', 'R-G-B'], [0x2B, 'water', 'Y-B-P'], [0x2D, 'water', 'R-G'], [0x2F, 'water', 'G-B'],
+  [0x27, 'water', '*'], [0x29, 'water', 'R-G-B'], [0x2B, 'water', 'Y-BB-P'], [0x2D, 'water', 'R-G'], [0x2F, 'water', 'G-B'],
   [0x31, 'water', 'Y-B'], [0x33, 'water', 'Y-BB'], [0x35, 'water', 'BB-P'], [0x37, 'water', 'K-W'],
-  [0x39, 'close', '*'], [0x3B, 'close', 'R-G-B'], [0x3D, 'close', 'Y-B-P'], [0x3F, 'close', 'R'], [0x41, 'close', 'G'],
+  [0x39, 'close', '*'], [0x3B, 'close', 'R-G-B'], [0x3D, 'close', 'Y-BB-P'], [0x3F, 'close', 'R'], [0x41, 'close', 'G'],
   [0x43, 'close', 'B'], [0x45, 'close', 'Y'], [0x47, 'close', 'BB'], [0x49, 'close', 'P'], [0x4B, 'close', 'W'],
-  [0x4D, 'follow', '*'], [0x4F, 'follow', 'R-G-B'], [0x51, 'follow', 'Y-B-P'],
-  [0x53, 'float', '*'], [0x55, 'float', 'R-G-B'], [0x57, 'float', 'Y-B-P'],
+  [0x4D, 'follow', '*'], [0x4F, 'follow', 'R-G-B'], [0x51, 'follow', 'Y-BB-P'],
+  [0x53, 'float', '*'], [0x55, 'float', 'R-G-B'], [0x57, 'float', 'Y-BB-P'],
   [0x59, 'run', 'R'], [0x5B, 'run', 'G'], [0x5D, 'run', 'B'], [0x5F, 'run', 'Y'], [0x61, 'run', 'BB'], [0x63, 'run', 'P'], [0x65, 'run', 'W'],
-  [0x67, 'run', '*'], [0x69, 'run', 'R-G-B'], [0x6B, 'run', 'Y-B-P'], [0x6D, 'run', 'B-P-BB-Y'], [0x6F, 'run', 'B-G-BB-Y'],
+  [0x67, 'run', '*'], [0x69, 'run', 'R-G-B'], [0x6B, 'run', 'Y-BB-P'], [0x6D, 'run', 'B-P-BB-Y'], [0x6F, 'run', 'B-G-BB-Y'],
   [0x71, 'run', 'W-R'], [0x73, 'run', 'R-G'], [0x75, 'run', 'G-B'], [0x77, 'run', 'B-Y'], [0x79, 'run', 'Y-BB'],
   [0x7B, 'run', 'BB-P'], [0x7D, 'run', 'P-W'], [0x7F, 'run', 'R-W'],
   [0x81, 'colorrun', 'R'], [0x83, 'colorrun', 'G'], [0x85, 'colorrun', 'B'], [0x87, 'colorrun', 'Y'],
@@ -748,10 +757,10 @@ const FX_DEFS = [
   [0xA3, 'flow', 'BB-W-BB'], [0xA5, 'flow', 'P-W-P'],
   [0xA7, 'run', 'B-G'], [0xA9, 'run', 'R-R-G'], [0xAB, 'run', 'B-R'], [0xAD, 'run', 'Y-Y-BB'], [0xAF, 'run', 'P-Y'],
   [0xB1, 'run', 'Y-W'], [0xB3, 'run', 'W-Y'],
-  [0xB5, 'brush', '*'], [0xB7, 'brush', 'R-G-B'], [0xB9, 'brush', 'Y-B-P'],
-  [0xBB, 'brushclose', '*'], [0xBD, 'brushclose', 'R-G-B'], [0xBF, 'brushclose', 'Y-B-P'],
-  [0xC1, 'jump', '*'], [0xC2, 'jump', 'R-G-B'], [0xC3, 'jump', 'Y-B-P'],
-  [0xC4, 'strobe', '*'], [0xC5, 'strobe', 'R-G-B'], [0xC6, 'strobe', 'Y-B-P'],
+  [0xB5, 'brush', '*'], [0xB7, 'brush', 'R-G-B'], [0xB9, 'brush', 'Y-BB-P'],
+  [0xBB, 'brushclose', '*'], [0xBD, 'brushclose', 'R-G-B'], [0xBF, 'brushclose', 'Y-BB-P'],
+  [0xC1, 'jump', '*'], [0xC2, 'jump', 'R-G-B'], [0xC3, 'jump', 'Y-BB-P'],
+  [0xC4, 'strobe', '*'], [0xC5, 'strobe', 'R-G-B'], [0xC6, 'strobe', 'Y-BB-P'],
   [0xC7, 'gradient', '*'],
   [0xC8, 'altgrad', 'R-Y'], [0xC9, 'altgrad', 'R-P'], [0xCA, 'altgrad', 'G-B'], [0xCB, 'altgrad', 'G-Y'], [0xCC, 'altgrad', 'B-P'],
   [0xCD, 'horse', 'R'], [0xCE, 'horse', 'G'], [0xCF, 'horse', 'B'], [0xD0, 'horse', 'Y'], [0xD1, 'horse', 'BB'], [0xD2, 'horse', 'P'], [0xD3, 'horse', 'W'],
@@ -764,11 +773,17 @@ const FX_DEFS = [
 ];
 
 const FX = FX_DEFS.map(([id, type, pal]) => {
-  const [de, cat, pair] = FX_TYPES[type];
+  const [de, cat] = FX_TYPES[type];
+  const pair = FX_TYPES[type][2] && id !== 0x00;   // 00 gibt es nur einmal
   let name = NO_PAL_NAME[type] ? de : de + ' ' + palName(pal);
+  if (id === 0x00) name = 'Regenbogen (wie 01)';
+  if (id === 0x03) name = 'Farbblöcke Bunt';
   if (id === 0xE5) name = 'Farbverlauf 2';
   if (id === 0xE6) name = 'Übergang Bunt';
-  return { key: 'fx' + id, ids: pair ? [id, id + 1] : [id], type, cols: palCols(pal), name, cat: id >= 0xD5 ? 'spezial' : cat };
+  return { key: 'fx' + id, ids: pair ? [id, id + 1] : [id], type, name,
+    // blocks6: zuerst die Zwischenfarbe, dann die sechs anderen
+    cols: type === 'blocks6' ? palCols([pal].concat(SEVEN.filter(k => k !== pal)).join('-')) : palCols(pal),
+    seen: id <= 0x16, cat: id >= 0xD5 ? 'spezial' : cat };
 });
 const FX_BY_ID = {};
 for (const e of FX) e.ids.forEach((id, dir) => { FX_BY_ID[id] = { e, dir }; });
@@ -834,8 +849,8 @@ for (const s of SCENES) SCENE_BY_ID[s[0]] = s;
 
 /* =====================================================================
    VORSCHAU (Annäherung!)
-   Rechnet für jede LED eine Farbe aus Zeit + Position. Wie die Effekte
-   am Auto wirklich aussehen, ist nicht bekannt, das hier ist geschätzt.
+   Rechnet für jede LED eine Farbe aus Zeit + Position. 01–16 nach Test und
+   Videos vom 29.12.2026, alles andere ist geschätzt.
    ===================================================================== */
 function hsv2rgb(h, s, v) {
   const i = Math.floor(h * 6), f = h * 6 - i, p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
@@ -855,16 +870,19 @@ const Fx = (() => {
   const hue = h => hsv2rgb(fr(h), 1, 1);
   // Farbe eines Durchgangs: mehrere Farben reihum, eine Farbe abwechselnd an/aus
   const passCol = (cols, k) => cols.length > 1 ? pick(cols, k) : (k % 2 ? BLACK : cols[0]);
-  const AUTO = ['iris', 'tail', 'water', 'close', 'jump', 'run', 'brush'];
   const TAU = Math.PI * 2;
 
   function px(type, cols, t, x, rev) {
     const X = rev ? 1 - x : x;            // Laufrichtung
     const e = Math.abs(x - 0.5) * 2;      // 0 = Mitte, 1 = Rand
     switch (type) {
-      case 'auto': return px(AUTO[Math.floor(t / 4) % AUTO.length], cols, t, x, rev);
       case 'iris': return hue(X * 0.8 - t * 0.25);
-      case 'trans': { const w = 0.5 + 0.5 * Math.sin(TAU * (X * 1.2 - t * 0.5)); return mul(pick(cols, Math.floor(t * 0.3)), 0.04 + 0.96 * w * w); }
+      // Nach Video: 3 Blöcke auf der Leiste, ca. 1,8 Blöcke pro Sekunde, Rand läuft weich aus
+      case 'blocks': case 'blocks6': {
+        const six = type === 'blocks6', list = six ? cols.slice(1) : cols;
+        const s = X * 3 - t * 1.8, w = Math.sin(Math.PI * fr(s));
+        return mix(six ? cols[0] : BLACK, pick(list, Math.floor(s)), Math.pow(w, six ? 0.6 : 1.1));
+      }
       case 'tail': { const L = 0.4, p = t * 0.55, d = fr(p) * (1 + L) - X; return d >= 0 && d < L ? mul(pick(cols, Math.floor(p)), Math.pow(1 - d / L, 1.6)) : BLACK; }
       case 'water': return blend(cols, (X * 1.6 - t * 0.45) * cols.length);
       case 'flow': return blend(cols, (X * 2 - t * 0.5) * cols.length);
@@ -941,7 +959,7 @@ const Preview = {
     requestAnimationFrame(loop);
   },
 
-  setSpeed(v) { this.factor = 0.35 + (v / 100) * 1.6; },
+  setSpeed(v) { this.factor = 0.15 + (v / 85) * 0.85; },   // 85 = normales Tempo
 
   attach(canvas, spec) {
     canvas.width = 184; canvas.height = 24;
@@ -1258,13 +1276,15 @@ const BLE = {
   device: null, writeChar: null, notifyChar: null,
   ready: false, busy: false, manualDisconnect: false,
   hasConnectedBefore: false, noOptionalServices: false,
-  dropped: false, fromKnown: false,
+  dropped: false, fromKnown: false, lastId: null,
 
   supported() { const b = bt(); return !!(b && b.requestDevice); },
   isConnected() { return this.ready && !!this.writeChar && !!this.device && this.device.gatt.connected; },
 
   // Schon einmal erlaubtes Gerät ohne Auswahlfenster holen (nur wo der Browser
   // getDevices() kann, sonst null). Experimentell.
+  // Bluefy (iPhone) liefert das Gerät zwar, lehnt connect() dann aber sofort mit „2“ ab
+  // (Log 29.12.2026): dort muss es nach jedem Laden der Seite neu gewählt werden.
   async known() {
     try {
       const b = bt();
@@ -1278,7 +1298,8 @@ const BLE = {
     if (this.device && this.device !== dev) this.device.removeEventListener('gattserverdisconnected', onDisconnected);
     this.device = dev;
     this.fromKnown = !!fromKnown;
-    this.hasConnectedBefore = false;
+    this.dropped = false;
+    this.hasConnectedBefore = !!dev.id && dev.id === this.lastId;   // gleiches Gerät neu gewählt = Neu-Verbinden
     dev.addEventListener('gattserverdisconnected', onDisconnected);
   },
 
@@ -1319,6 +1340,8 @@ const BLE = {
       } catch (e) {
         lastErr = e;
         log('ERR', 'Verbinden fehlgeschlagen: ' + errText(e));
+        // Hängende alte Verbindung lösen, sonst scheitert jeder weitere Versuch genauso
+        if (!NATIVE) this.release(dev);
         await sleep(500);
       }
     }
@@ -1366,6 +1389,14 @@ const BLE = {
     return 'writeValue';
   },
 
+  // Verbindung freigeben. Der Controller nimmt nur eine an, eine vergessene blockiert ihn.
+  release(dev) {
+    try {
+      const p = dev && dev.gatt && dev.gatt.disconnect();
+      if (p && p.catch) p.catch(() => {});
+    } catch (_) {}
+  },
+
   disconnect() {
     this.manualDisconnect = true;
     this.ready = false;
@@ -1400,6 +1431,7 @@ function onNotify(ev) {
 
 function onDisconnected() {
   BLE.ready = false; BLE.writeChar = null; BLE.notifyChar = null;
+  if (!NATIVE) Store.set('linkOpen', false);
   Queue.clear();
   if (BLE.manualDisconnect) {
     log('INFO', 'Getrennt (von dir)');
@@ -1413,6 +1445,38 @@ function onDisconnected() {
   }
   renderConn();
 }
+
+/* Nur Browser: Zurück aus dem Hintergrund und Neuladen der Seite.
+   iPhone/Bluefy lädt die Seite dabei oft neu. Die App weiß dann nichts mehr von der
+   alten Verbindung, die den Controller noch blockieren kann. UNGETESTET am Auto. */
+const WebResume = {
+  init() {
+    if (NATIVE) return;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { if (BLE.device) log('INFO', 'App im Hintergrund'); return; }
+      if (!BLE.device) return;
+      const on = BLE.isConnected();
+      log('INFO', 'App wieder offen: ' + (on ? 'noch verbunden' : 'nicht verbunden'));
+      // Abbruch im Hintergrund verpasst: jetzt nachholen, damit „Neu verbinden“ erscheint
+      if (BLE.ready && !on) onDisconnected();
+      else renderConn();
+    });
+    // Seite wird neu geladen oder geschlossen: Controller freigeben
+    window.addEventListener('pagehide', e => {
+      if (e.persisted || !BLE.isConnected()) return;
+      Store.set('linkOpen', false);
+      BLE.manualDisconnect = true;
+      BLE.release(BLE.device);
+    });
+  },
+  // Beim Laden: War die Seite zuletzt verbunden, die übrig gebliebene Verbindung lösen
+  cleanUp(dev) {
+    if (!Store.get('linkOpen', false)) return;
+    Store.set('linkOpen', false);
+    log('INFO', 'Seite wurde neu geladen, während sie verbunden war' + (dev ? '. Alte Verbindung wird gelöst' : ''));
+    if (dev) BLE.release(dev);
+  }
+};
 
 /* Nur Android-App: automatisch verbinden beim Öffnen, bei Rückkehr in die App
    und nach einem Abbruch (z. B. Zündung kurz weg beim Starten).
@@ -1561,7 +1625,7 @@ const state = {
   color: Store.get('color', '#ff0000'),
   sel: Store.get('sel2', null),           // { strip, mask }
   bri: Store.get('brightness', 100),
-  speed: Store.get('speed', 50),
+  speed: Store.get('speed', 85),
   speedRgb: Store.get('speedRgb', 50),
   mic: Store.get('mic', 50),
   fxDir: Store.get('fxDir', 0),
@@ -1768,7 +1832,7 @@ const CarFx = {
       const sp = spec.boot ? null : { type: spec.type, cols: spec.cols, rev: rev(spec), uniform: spec.uniform || !strip };
       const now = performance.now() / 1000;
       for (const k of kids) {
-        const c = spec.boot ? bootPx(now, Number(k.dataset.g)) : Fx.at(sp, t, strip ? Number(k.dataset.x) : 0.5);
+        const c = spec.boot ? bootPx(now, Number(config && config.doors ? k.dataset.g : k.dataset.x)) : Fx.at(sp, t, strip ? Number(k.dataset.x) : 0.5);
         const lum = c[0] + c[1] + c[2];
         k.style[prop] = lum < 12 ? '#2a2f38' : `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
       }
@@ -1776,18 +1840,25 @@ const CarFx = {
   }
 };
 
-// Vorschau der Startanimation (≈, UNGETESTET): Startfarbe läuft von vorne nach hinten,
-// danach läuft die Rückfluss-Farbe (oder die gewählte Farbe) wieder nach vorne.
+// Vorschau der Startanimation, Ablauf nach Test vom 29.12.2026 (Zeiten geschätzt).
+// g = Stelle von vorne (0) nach hinten (1). Ohne Rückfluss blendet sie zur gewählten Farbe über.
 function bootPx(now, g) {
-  const T = 4.6, t = now % T, F = 1.5, B = 1.5;          // vor, zurück, Pause
-  const flow = bootCfg.flowRainbow ? Fx.hue(g * 0.85) : hexToRgb(bootCfg.flowHex);
-  const back = bootCfg.reflow ? (bootCfg.reflowRainbow ? Fx.hue(1 - g * 0.85) : hexToRgb(bootCfg.reflowHex)) : hexToRgb(state.color || '#ffffff');
-  const soft = 0.08;
-  const edge = (head, pos) => Math.max(0, Math.min(1, (head - pos) / soft));
-  if (t < F) { const h = t / F * (1 + soft); return flow.map(v => v * edge(h, g)); }
-  if (t < F + B) { const h = (t - F) / B * (1 + soft), k = edge(h, 1 - g); return flow.map((v, i) => v + (back[i] - v) * k); }
-  const fade = Math.min(1, (T - t) / 0.4);
-  return back.map(v => v * fade);
+  const T = 5, t = now % T, F = 1.5, soft = 0.08;
+  const cl = v => Math.max(0, Math.min(1, v));
+  const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  const edge = (from, pos) => cl(((t - from) / F * (1 + soft) - pos) / soft);
+  let p = bootCfg.host ? 1 - g : g;                      // 0 = hier fängt es an
+  if (bootCfg.sym) p = Math.abs(2 * p - 1);              // UNGETESTET: aus der Mitte nach außen
+  const end = hexToRgb(state.color || '#ffffff'), rainbow = Fx.hue(p * 0.85);
+  const fade = cl((T - t) / 0.4);
+  if (bootCfg.classic) {
+    const dot = t < F ? cl(1 - Math.abs(t / F - p) / 0.09) : 0;
+    return mix(rainbow.map(v => v * edge(F, p)), [255, 255, 255], dot).map(v => v * fade);
+  }
+  let c = (bootCfg.flowRainbow ? rainbow : hexToRgb(bootCfg.flowHex)).map(v => v * edge(0, p));
+  if (bootCfg.reflow) c = mix(c, bootCfg.reflowRainbow ? rainbow : hexToRgb(bootCfg.reflowHex), edge(F, 1 - p));
+  c = mix(c, end, cl((t - (bootCfg.reflow ? 2 * F : F) - 0.4) / 0.4));
+  return c.map(v => v * fade);
 }
 
 // mode 'live': zeigt installierte Teile in den letzten Farben; 'setup': Auswahl
@@ -1872,7 +1943,9 @@ async function doConnect(quiet) {
   try {
     await BLE.connect();
     BLE.hasConnectedBefore = true;
+    BLE.lastId = BLE.device.id || null;
     BLE.dropped = false;
+    if (!NATIVE) Store.set('linkOpen', true);
     log('INFO', 'Verbunden' + (isReconnect ? ' (neu)' : '') + ': ' + (BLE.device.name || 'Gerät'));
     toast('Verbunden');
     AutoConn.resume();
@@ -1883,8 +1956,8 @@ async function doConnect(quiet) {
     BLE.manualDisconnect = true;
     try { if (BLE.device && BLE.device.gatt.connected) BLE.device.gatt.disconnect(); } catch (_) {}
     if (quiet) { /* automatischer Versuch: kein Hinweis, nur Log */ }
-    else if (BLE.fromKnown && !BLE.hasConnectedBefore && !NATIVE) {
-      // Gespeichertes Gerät hat nicht geklappt: nächster Tipp öffnet die Gerätesuche
+    else if (!NATIVE && (isIOS() || (BLE.fromKnown && !BLE.hasConnectedBefore))) {
+      // Hat nicht geklappt: nächster Tipp öffnet die Gerätesuche statt denselben Fehler zu wiederholen
       // (in der Android-App bleibt das Gerät gemerkt, anderes Gerät über „Mehr → Gerät suchen“)
       BLE.device = null;
       toast('Nicht erreicht – nochmal tippen für die Gerätesuche');
@@ -2196,7 +2269,7 @@ function showSeg(s) {
 function setPreview(spec, name, meta, action) {
   Preview.main = { canvas: $('fxMain'), spec };
   $('pvName').textContent = name;
-  $('pvMeta').textContent = meta + ' · Vorschau ≈';
+  $('pvMeta').textContent = meta + (spec.entry && spec.entry.seen ? '' : ' · Vorschau geschätzt');
   state.cur = action;
 }
 
@@ -2411,42 +2484,61 @@ function cfgSummary() {
 
 
 /* =====================================================================
-   STARTANIMATION: Farbe + Laufrichtung (Fließeffekt), alles UNGETESTET
+   STARTANIMATION: Farbe + Laufrichtung (am Auto bestätigt 29.12.2026,
+   außer symmetrisch und Tür-Controller)
    Der Controller kann die Werte nicht zurückmelden, darum merkt sich die
    App nur, was zuletzt gesendet bzw. eingestellt wurde.
    ===================================================================== */
 const bootCfg = Object.assign({ flowRainbow: true, flowHex: '#ffffff', reflowRainbow: false, reflowHex: '#ffffff',
-  host: true, slaves: true, sym: false, reflow: false, classic: false }, Store.get('bootCfg', {}));
+  host: true, slaves: true, sym: false, reflow: false, classic: false, v: 2 }, loadBootCfg());
+
+// Bis 1.8 waren „Rückfluss“ und „Symmetrisch“ verkehrt herum. Beim Übernehmen umdrehen,
+// damit die Bytes gleich bleiben und die Haken zeigen, was der Controller wirklich macht.
+function loadBootCfg() {
+  const c = Store.get('bootCfg', null);
+  if (!c || typeof c !== 'object') return {};
+  if (c.v === 2) return c;
+  const n = Object.assign({}, c, { reflow: !c.reflow, sym: !c.sym, v: 2 });
+  Store.set('bootCfg', n);
+  return n;
+}
 
 function bootCmds() {
   const f = hexToRgb(bootCfg.flowHex), r = hexToRgb(bootCfg.reflowHex);
   const out = [[Proto.flowColor(f[0], f[1], f[2], bootCfg.flowRainbow), 'Startfarbe ' + (bootCfg.flowRainbow ? 'Regenbogen' : bootCfg.flowHex)]];
   if (bootCfg.reflow) out.push([Proto.reflowColor(r[0], r[1], r[2], bootCfg.reflowRainbow), 'Farbe Rückfluss ' + (bootCfg.reflowRainbow ? 'Regenbogen' : bootCfg.reflowHex)]);
-  out.push([Proto.flowDirection(bootCfg), 'Laufrichtung']);
+  out.push([Proto.flowDirection(bootCfg), 'Laufrichtung ' + (bootCfg.host ? 'hinten→vorne' : 'vorne→hinten')
+    + (bootCfg.reflow ? ' + Rückfluss' : '') + (bootCfg.classic ? ' + Klassik' : '') + (bootCfg.sym ? ' + symmetrisch' : '')]);
   return out;
 }
 
 function renderBootCfg() {
-  const mode = (boxId, key, pickId) => {
+  const mode = (boxId, key, pickId, opts) => {
     const box = $(boxId);
     box.textContent = '';
-    for (const [rb, label] of [[true, '🌈 Regenbogen'], [false, 'Eigene Farbe']]) {
+    for (const [rb, label] of opts || [[true, '🌈 Regenbogen'], [false, 'Eigene Farbe']]) {
       const b = el('button', 'chip' + (bootCfg[key] === rb ? ' on' : ''), label);
       b.onclick = () => { buzz(); bootCfg[key] = rb; saveBootCfg(); };
       box.appendChild(b);
     }
-    $(pickId).hidden = bootCfg[key];
+    if (pickId) $(pickId).hidden = bootCfg[key];
   };
+  const DIRS = [[false, 'Vorne → hinten'], [true, 'Hinten → vorne']];
   mode('flowMode', 'flowRainbow', 'flowPickWrap');
   mode('reflowMode', 'reflowRainbow', 'reflowPickWrap');
+  mode('dirMode', 'host', null, DIRS);
+  mode('dirSlavesMode', 'slaves', null, DIRS);
+  $('dirSlavesWrap').hidden = !(config && config.doors);
   $('flowColor').value = bootCfg.flowHex;
   $('reflowColor').value = bootCfg.reflowHex;
-  $('bdHost').checked = bootCfg.host;
-  $('bdSlaves').checked = bootCfg.slaves;
   $('bdSym').checked = bootCfg.sym;
   $('bdReflow').checked = bootCfg.reflow;
   $('bdClassic').checked = bootCfg.classic;
   $('reflowWrap').hidden = !bootCfg.reflow;
+  const there = bootCfg.host ? 'von hinten nach vorne' : 'von vorne nach hinten';
+  $('bootHint').textContent = 'Vorschau: ' + (bootCfg.classic ? 'Ein weißer Punkt läuft ' + there + ', danach kommt der Regenbogen.'
+    : 'Licht läuft ' + there + (bootCfg.reflow ? ' und dann wieder zurück.' : '.'))
+    + (config && config.doors ? '' : ' „Vorne“ ist in der Vorschau links.');
   $('bootPreview').textContent = 'Sendet:\n' + bootCmds().map(c => Proto.toHex(c[0])).join('\n');
   const bc = $('carBoot');
   if (!bc.firstChild) bc.innerHTML = carSvg();
@@ -2461,14 +2553,14 @@ function saveBootCfg() { Store.set('bootCfg', bootCfg); renderBootCfg(); }
 function initBootCfg() {
   $('flowColor').oninput = e => { bootCfg.flowHex = e.target.value; saveBootCfg(); };
   $('reflowColor').oninput = e => { bootCfg.reflowHex = e.target.value; saveBootCfg(); };
-  for (const [id, key] of [['bdHost', 'host'], ['bdSlaves', 'slaves'], ['bdSym', 'sym'], ['bdReflow', 'reflow'], ['bdClassic', 'classic']]) {
+  for (const [id, key] of [['bdSym', 'sym'], ['bdReflow', 'reflow'], ['bdClassic', 'classic']]) {
     $(id).onchange = e => { bootCfg[key] = e.target.checked; saveBootCfg(); };
   }
   $('btnBootSend').onclick = async () => {
     buzz();
     const cmds = bootCmds();
     const ok = await ask('An Controller senden?',
-      'UNGETESTET. Wird vermutlich dauerhaft im Controller gespeichert.\n' + cmds.map(c => Proto.toHex(c[0])).join('\n'), 'Senden');
+      'Bleibt im Controller gespeichert und zeigt sich beim nächsten Einschalten.\n' + cmds.map(c => Proto.toHex(c[0])).join('\n'), 'Senden');
     if (!ok) return;
     for (const [bytes, label] of cmds) Queue.add(bytes, label);
   };
@@ -2861,7 +2953,7 @@ function init() {
       if (x && x.e.ids.length > 1) {
         const id = x.e.ids[state.fxDir];
         state.cur = { t: 'fx', id };
-        $('pvMeta').textContent = 'Leiste · ID ' + hex2(id) + ' · Vorschau ≈';
+        $('pvMeta').textContent = 'Leiste · ID ' + hex2(id) + (x.e.seen ? '' : ' · Vorschau geschätzt');
         run(state.cur);
       }
     }
@@ -2925,6 +3017,7 @@ function init() {
 
   initPwa();
   initNative();
+  WebResume.init();
 
   log('INFO', APP_VERSION);
   log('INFO', 'Bereit. ' + (NATIVE ? (BLE.supported() ? 'Android-App, natives Bluetooth.' : 'Android-App, Bluetooth-Plugin FEHLT.')
@@ -2939,6 +3032,10 @@ function init() {
   // Schon erlaubtes Gerät merken, damit „Verbinden“ ohne Auswahlfenster geht
   if (BLE.supported()) {
     BLE.known().then(dev => {
+      if (!NATIVE) {
+        WebResume.cleanUp(dev);
+        if (isIOS()) return;   // Bluefy: Verbinden geht nur über die Gerätesuche
+      }
       if (dev && !BLE.device) {
         BLE.adopt(dev, true);
         log('INFO', 'Bekanntes Gerät: ' + (dev.name || dev.id) + ' (Verbinden ohne Suche, experimentell)');
