@@ -390,7 +390,7 @@
   <!-- ============ SZENEN ============ -->
   <section id="tab-szenen" class="tab" hidden>
     <div class="card">
-      <h2>Szenen <span class="tag">UNGETESTET</span>
+      <h2>Szenen <span class="tag ok">OK</span>
         <button id="btnSceneFav" class="btn small" style="margin-left:auto">☆ Merken</button></h2>
       <div class="tiles" id="sceneTiles"></div>
       <p class="hint">Szenen laufen auf der Lichtleiste. Die Kachelfarben sind nur Symbolbilder.</p>
@@ -601,7 +601,7 @@ const Proto = (() => {
     zoneMode(v, mask) { return [0x8E, 0x04, 0x03, byte(v), 0x03, zm(mask)]; },
 
     // Szene Leiste: 7E 07 31 ss 07 FF FF 00 EF
-    // UNGETESTET (Decompile, Q-Liste)
+    // BESTÄTIGT 29.12.2026 (alle Szenen der Q-Liste)
     scene(s) { return [0x7E, 0x07, 0x31, byte(s), 0x07, 0xFF, 0xFF, 0x00, 0xEF]; },
 
     // Musik über Controller-Mikro, Leiste: 7E 07 03 vv 04 FF FF 00 EF (vv 80–87)
