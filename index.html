@@ -541,7 +541,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 1.9.1 (29.12.2026)';
+const APP_VERSION = 'Ambi 1.9.2 (31.12.2026)';
 
 /* =====================================================================
    PROTOKOLL
@@ -2559,13 +2559,10 @@ function initBootCfg() {
   for (const [id, key] of [['bdSym', 'sym'], ['bdReflow', 'reflow'], ['bdClassic', 'classic']]) {
     $(id).onchange = e => { bootCfg[key] = e.target.checked; saveBootCfg(); };
   }
-  $('btnBootSend').onclick = async () => {
+  // Ohne Rückfrage: Befehle sind am Auto bestätigt und lassen sich jederzeit neu setzen
+  $('btnBootSend').onclick = () => {
     buzz();
-    const cmds = bootCmds();
-    const ok = await ask('An Controller senden?',
-      'Bleibt im Controller gespeichert und zeigt sich beim nächsten Einschalten.\n' + cmds.map(c => Proto.toHex(c[0])).join('\n'), 'Senden');
-    if (!ok) return;
-    for (const [bytes, label] of cmds) Queue.add(bytes, label);
+    for (const [bytes, label] of bootCmds()) Queue.add(bytes, label);
     toastSaved();
   };
   renderBootCfg();
