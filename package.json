@@ -1,6 +1,6 @@
 {
   "name": "ambi",
-  "version": "1.9.3",
+  "version": "1.9.4",
   "private": true,
   "description": "Ambi – Ambientelicht per Bluetooth. Native Android-Hülle (Capacitor) um index.html.",
   "scripts": {

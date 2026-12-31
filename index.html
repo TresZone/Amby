@@ -547,7 +547,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 1.9.3 (31.12.2026)';
+const APP_VERSION = 'Ambi 1.9.4 (31.12.2026)';
 
 /* =====================================================================
    PROTOKOLL
@@ -2537,7 +2537,9 @@ function bootCmds() {
   const f = hexToRgb(bootCfg.flowHex), r = hexToRgb(bootCfg.reflowHex);
   const out = [[Proto.flowColor(f[0], f[1], f[2], bootCfg.flowRainbow), 'Startfarbe ' + (bootCfg.flowRainbow ? 'Regenbogen' : bootCfg.flowHex)]];
   if (bootCfg.reflow) out.push([Proto.reflowColor(r[0], r[1], r[2], bootCfg.reflowRainbow), 'Farbe Rückfluss ' + (bootCfg.reflowRainbow ? 'Regenbogen' : bootCfg.reflowHex)]);
-  out.push([Proto.flowDirection(bootCfg), 'Laufrichtung ' + (bootCfg.host ? 'hinten→vorne' : 'vorne→hinten')
+  // Ohne Türleisten ist deren Richtung ausgeblendet: dann wie die Original-App 0 senden
+  const dir = Object.assign({}, bootCfg, { slaves: !!(config && config.doors && bootCfg.slaves) });
+  out.push([Proto.flowDirection(dir), 'Laufrichtung ' + (bootCfg.host ? 'hinten→vorne' : 'vorne→hinten')
     + (bootCfg.reflow ? ' + Rückfluss' : '') + (bootCfg.classic ? ' + Klassik' : '') + (bootCfg.sym ? ' + symmetrisch' : '')]);
   return out;
 }
@@ -2673,11 +2675,11 @@ function initWiring() {
     buzz();
     const host = num($('ledHost').value);
     if (!host || host < 15 || host > 255) { toast('Bitte eine Zahl von 15 bis 255 eingeben'); return; }
-    // Ohne Tür-Controller bekommen die Plätze 1–4 denselben Wert wie vorne (Regel: Tür ≤ vorne)
+    // Ohne Tür-Controller bekommen die Plätze 1–4 wie in der Original-App 100 (Regel: Tür ≤ vorne)
     const slaves = [0, 1, 2, 3].map(i => {
       const inp = $('ledSlave' + i);
       const v = inp ? num(inp.value) : null;
-      return v ? Math.min(255, Math.max(15, v)) : host;
+      return v ? Math.min(255, Math.max(15, v)) : config.doors ? host : Math.min(100, host);
     });
     if (slaves.some(v => v > host)) { toast('Türen dürfen nicht mehr LEDs haben als vorne'); return; }
     const bytes = Proto.ledCount(host, ...slaves);
