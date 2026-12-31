@@ -547,7 +547,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 1.9.2 (31.12.2026)';
+const APP_VERSION = 'Ambi 1.9.3 (31.12.2026)';
 
 /* =====================================================================
    PROTOKOLL
@@ -622,10 +622,14 @@ const Proto = (() => {
     // UNGETESTET (Decompile)
     micSensitivity(v) { return [0x7E, 0x07, 0x06, byte(v), 0xFF, 0xFF, 0xFF, 0x00, 0xEF]; },
 
-    // Startanimation („Effekt-Schalter“): 7E 07 55 xx F0 FF FF 00 EF
-    // xx: Bit0 = Boot-up-Effekt, Bit1 immer 1 → an = 03, aus = 02
-    // UNGETESTET (Decompile). Wird vermutlich im Controller gespeichert.
-    bootEffect(on) { return [0x7E, 0x07, 0x55, on ? 0x03 : 0x02, 0xF0, 0xFF, 0xFF, 0x00, 0xEF]; },
+    // Startanimation („Start Effect“) an/aus. xx: Bit0 = Boot-up-Effekt, Bit1 immer 1 → an = 03, aus = 02
+    // Die Original-App sendet beim MHRS-QA immer beide Formate, zuerst 8E, dann 7E:
+    //   8E 03 55 xx F0   UNGETESTET (Decompile: DeviceEditActivity.toggleStartEffect)
+    //   7E 07 55 xx F0 FF FF 00 EF   allein OHNE WIRKUNG am Auto (31.12.2026, kein Blinken)
+    bootEffect(on) {
+      const x = on ? 0x03 : 0x02;
+      return [[0x8E, 0x03, 0x55, x, 0xF0], [0x7E, 0x07, 0x55, x, 0xF0, 0xFF, 0xFF, 0x00, 0xEF]];
+    },
 
     // Farbe des Fließeffekts: 7E 06 D1 rr gg bb tt FF EF
     // tt = CC mit „Use transitional illusion colors“ (Regenbogen), sonst 00
@@ -3020,15 +3024,11 @@ function init() {
   $('optReplay').onchange = e => { settings.replay = e.target.checked; Store.set('settings', settings); };
   $('btnSetup').onclick = () => { buzz(); openSetup(); };
   $('btnSetupDone').onclick = () => { buzz(); finishSetup(); };
-  let bootOk = false;
   const boot = async on => {
     buzz();
-    if (!bootOk) {
-      bootOk = await ask('Startanimation ' + (on ? 'an' : 'aus') + '?',
-        'Noch nicht am Auto getestet. Bleibt vermutlich dauerhaft gespeichert.', 'Speichern', [['Beim Einschalten der Zündung', on ? 'An' : 'Aus']]);
-      if (!bootOk) return;
-    }
-    Queue.add(Proto.bootEffect(on), 'Startanimation ' + (on ? 'an' : 'aus'));
+    if (!await ask('Startanimation ' + (on ? 'an' : 'aus') + '?',
+      'Noch nicht am Auto getestet. Bleibt vermutlich dauerhaft gespeichert.', 'Speichern', [['Beim Einschalten der Zündung', on ? 'An' : 'Aus']])) return;
+    for (const bytes of Proto.bootEffect(on)) Queue.add(bytes, 'Startanimation ' + (on ? 'an' : 'aus'));
     toastSaved();
   };
   initBootCfg();
