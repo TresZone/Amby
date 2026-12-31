@@ -489,7 +489,7 @@
         <p class="hint"><span id="bootHint"></span></p></div>
       <div class="preview mono" id="bootPreview"></div>
       <div class="row mt"><button id="btnBootSend" class="btn primary">An Controller senden</button></div>
-      <p class="hint">Bleibt im Controller gespeichert. Zu sehen beim nächsten Einschalten der Zündung.</p>
+      <p class="hint">Blinken die LEDs nach dem Senden kurz, hat der Controller es gespeichert. Zu sehen beim nächsten Einschalten der Zündung.</p>
     </div>
 
     <details class="card" id="dbg">
@@ -1050,13 +1050,16 @@ const Store = {
 };
 
 let toastTimer = null;
-function toast(text) {
+function toast(text, ms) {
   const t = $('toast');
   t.textContent = text;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms || 2200);
 }
+// Nach dem Senden gespeicherter Einstellungen. BESTÄTIGT am Auto (Philipp, 31.12.2026):
+// die LEDs blinken kurz, wenn der Controller gespeichert hat.
+function toastSaved() { if (BLE.isConnected()) toast('Gesendet. Blinken die LEDs kurz, ist es gespeichert.', 4500); }
 
 // Bestätigungsdialog (eigener, kein window.confirm)
 function ask(title, text, okLabel) {
@@ -2563,6 +2566,7 @@ function initBootCfg() {
       'Bleibt im Controller gespeichert und zeigt sich beim nächsten Einschalten.\n' + cmds.map(c => Proto.toHex(c[0])).join('\n'), 'Senden');
     if (!ok) return;
     for (const [bytes, label] of cmds) Queue.add(bytes, label);
+    toastSaved();
   };
   renderBootCfg();
 }
@@ -2614,6 +2618,7 @@ function renderWiring() {
         const bytes = make(o);
         if (!await ask('Farbreihenfolge ' + o + '?', 'UNGETESTET. ' + label + ', wird dauerhaft im Controller gespeichert.\nSendet: ' + Proto.toHex(bytes), 'Senden')) return;
         Queue.add(bytes, 'Farbreihenfolge ' + label + ' ' + o);
+        toastSaved();
         wiring[key] = o; wiring.at[key] = today();
         saveWiring();
       };
@@ -2989,6 +2994,7 @@ function init() {
       if (!bootOk) return;
     }
     Queue.add(Proto.bootEffect(on), 'Startanimation ' + (on ? 'an' : 'aus'));
+    toastSaved();
   };
   initBootCfg();
   initWiring();
