@@ -210,7 +210,6 @@
   .colorpick input { width: 56px; height: 44px; border: 0; padding: 0; background: none; border-radius: 10px; flex: 0 0 auto; }
   .colorpick input::-webkit-color-swatch-wrapper { padding: 0; }
   .colorpick input::-webkit-color-swatch { border: 0; border-radius: 10px; }
-  .preview { margin-top: 12px; font-size: 12px; color: var(--muted); white-space: pre-wrap; word-break: break-all; font-family: ui-monospace, Menlo, Consolas, monospace; }
 
   /* Debug */
   #log { background: #000; border-radius: 10px; padding: 8px; height: 260px; overflow-y: auto; margin-top: 10px;
@@ -253,6 +252,12 @@
   #sheet .box { width: 100%; max-width: 560px; background: var(--card); border-radius: 20px 20px 0 0;
     padding: 20px 16px calc(var(--sb) + 16px); }
   #sheet h3 { margin: 0 0 8px; font-size: 19px; }
+  #sheetRows { margin: 0 0 14px; border-radius: 12px; background: var(--card2); padding: 2px 14px; }
+  #sheetRows div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; }
+  #sheetRows div + div { border-top: 1px solid var(--line); }
+  #sheetRows span { color: var(--muted); }
+  #sheetRows b { display: flex; align-items: center; gap: 8px; text-align: right; }
+  #sheetRows i { width: 22px; height: 22px; border-radius: 7px; border: 1px solid var(--line); flex: 0 0 auto; }
   #sheet p { margin: 0 0 16px; color: var(--muted); line-height: 1.45; white-space: pre-line; }
   #toast { position: fixed; left: 50%; bottom: calc(var(--nav) + var(--sb) + 14px); transform: translateX(-50%) translateY(20px);
     z-index: 70; background: #2a2f38; color: #fff; padding: 12px 18px; border-radius: 99px; font-size: 14px; font-weight: 600;
@@ -356,7 +361,7 @@
       </div>
       <div class="chips small" id="fxCats" style="margin-bottom:10px"></div>
       <div id="fxList"></div>
-      <p class="hint">Laufeffekte gehen an die Lichtleiste (Sinfonie, 7E). Die Vorschau stimmt bisher bei ID 01 bis 16, der Rest ist geschätzt.</p>
+      <p class="hint">Laufeffekte gehen an die Lichtleiste. Bei vielen Effekten ist die Vorschau nur geschätzt.</p>
     </div>
 
     <div id="seg-kombi">
@@ -372,7 +377,7 @@
         <p class="hint">Zonen wählst du im Tab „Licht“.</p>
       </div>
       <div id="buntList"></div>
-      <p class="hint">RGB-Modi (Bunt-Kanal, 8E) <span class="tag ok">OK</span></p>
+      <p class="hint">Modi für die einfarbigen LEDs <span class="tag ok">OK</span></p>
     </div>
 
     <div id="seg-musik">
@@ -487,13 +492,13 @@
 
       <div class="bootcar"><div class="car" id="carBoot"></div>
         <p class="hint"><span id="bootHint"></span></p></div>
-      <div class="preview mono" id="bootPreview"></div>
       <div class="row mt"><button id="btnBootSend" class="btn primary">An Controller senden</button></div>
-      <p class="hint">Blinken die LEDs nach dem Senden kurz, hat der Controller es gespeichert. Zu sehen beim nächsten Einschalten der Zündung.</p>
+      <p class="hint">Blinken die LEDs nach dem Senden kurz, ist es gespeichert. Zu sehen beim nächsten Einschalten der Zündung.</p>
     </div>
 
     <details class="card" id="dbg">
       <summary>Debug</summary>
+      <label class="check"><input type="checkbox" id="optIds"> Effekt-Nummern (ID) in den Listen anzeigen</label>
       <input type="text" id="hexIn" class="mono" placeholder="7E 07 05 03 FF 00 00 10 EF" autocomplete="off" autocapitalize="characters" spellcheck="false">
       <div class="row mt"><button id="btnHex" class="btn primary">Hex senden</button></div>
       <div class="chips small mt" id="hexChips"></div>
@@ -529,6 +534,7 @@
 <div id="sheet" hidden>
   <div class="box">
     <h3 id="sheetTitle"></h3>
+    <div id="sheetRows" hidden></div>
     <p id="sheetText"></p>
     <div class="row">
       <button id="sheetCancel" class="btn">Abbrechen</button>
@@ -776,7 +782,7 @@ const FX = FX_DEFS.map(([id, type, pal]) => {
   const [de, cat] = FX_TYPES[type];
   const pair = FX_TYPES[type][2] && id !== 0x00;   // 00 gibt es nur einmal
   let name = NO_PAL_NAME[type] ? de : de + ' ' + palName(pal);
-  if (id === 0x00) name = 'Regenbogen (wie 01)';
+  if (id === 0x00) name = 'Regenbogen 2';
   if (id === 0x03) name = 'Farbblöcke Bunt';
   if (id === 0xE5) name = 'Farbverlauf 2';
   if (id === 0xE6) name = 'Übergang Bunt';
@@ -1059,13 +1065,23 @@ function toast(text, ms) {
 }
 // Nach dem Senden gespeicherter Einstellungen. BESTÄTIGT am Auto (Philipp, 31.12.2026):
 // die LEDs blinken kurz, wenn der Controller gespeichert hat.
-function toastSaved() { if (BLE.isConnected()) toast('Gesendet. Blinken die LEDs kurz, ist es gespeichert.', 4500); }
+function toastSaved() { if (BLE.isConnected()) toast('Gesendet. Die LEDs blinken kurz, wenn es geklappt hat.', 4500); }
 
 // Bestätigungsdialog (eigener, kein window.confirm)
-function ask(title, text, okLabel) {
+// rows: gewählte Optionen als [Name, Wert, Farbe (optional)]
+function ask(title, text, okLabel, rows) {
   return new Promise(resolve => {
     $('sheetTitle').textContent = title;
     $('sheetText').textContent = text;
+    const list = $('sheetRows');
+    list.textContent = '';
+    list.hidden = !(rows && rows.length);
+    for (const [k, v, color] of rows || []) {
+      const row = el('div'), val = el('b', '', v);
+      if (color) { const dot = el('i'); dot.style.background = color; val.prepend(dot); }
+      row.append(el('span', '', k), val);
+      list.appendChild(row);
+    }
     $('sheetOk').textContent = okLabel || 'OK';
     $('sheet').hidden = false;
     const done = v => { $('sheet').hidden = true; $('sheetOk').onclick = $('sheetCancel').onclick = $('sheet').onclick = null; resolve(v); };
@@ -1581,14 +1597,14 @@ const ZGROUPS = [0x10, DOOR_RGB];
 const SETUP_ITEMS = [
   { group: 'Haupt-Controller', gsub: 'vorne, mit QR-Code',
     key: 'strip', title: 'Lichtleiste', def: 'Leiste', tag: 'digital',
-    sub: 'Digitale LED-Leiste mit Laufeffekten (Sinfonie), z. B. im Armaturenbrett.' },
+    sub: 'Digitale LED-Leiste mit Laufeffekten, z. B. im Armaturenbrett.' },
   { key: 0x10, title: 'Fußraum', def: 'Fußraum', tag: 'einfarbig',
     sub: 'Einfarbige RGB-LEDs, z. B. im Fußraum vorne und hinten oder in der Ladeschale.' },
   { group: 'Tür-Controller', gsub: 'Zusatz-Controller, je einer pro Tür',
     key: 'doors', title: 'Lichtstreifen', def: 'Türleisten', tag: 'digital', noName: true,
     sub: 'Digitale Leisten in den Türen. Laufen zusammen mit der Lichtleiste vorne.' },
   { key: DOOR_RGB, title: 'Türtaschen / Griffe', def: 'Türlicht', tag: 'einfarbig',
-    sub: 'Einfarbige RGB-LEDs in Türtaschen oder Griffen. UNGETESTET (Zonen 20 + 40).' }
+    sub: 'Einfarbige RGB-LEDs in Türtaschen oder Griffen. UNGETESTET.' }
 ];
 
 function normConfig(c) {
@@ -2302,8 +2318,12 @@ function renderFxCats() {
   }
 }
 
+// Effekt-Nummern (IDs) sind nur für die Fehlersuche, einschaltbar unter „Mehr → Debug“
+const showIds = () => !!settings.showIds;
+const idText = id => showIds() ? ' · ID ' + hex2(id) : '';
 function fxSub(e) {
-  return e.ids.map(hex2).join(' / ');
+  const cat = FX_CATS.find(c => c[0] === e.cat);
+  return (cat ? cat[1] : '') + (showIds() ? ' · ID ' + e.ids.map(hex2).join(' / ') : '');
 }
 
 function renderFxList() {
@@ -2313,10 +2333,10 @@ function renderFxList() {
   const curId = state.last.strip && state.last.strip.t === 'fx' ? state.last.strip.id : null;
   for (const e of FX) {
     if (state.fxCat !== 'alle' && e.cat !== state.fxCat) continue;
-    const row = fxRow(e.name, 'ID ' + fxSub(e), { type: e.type, cols: e.cols, entry: e }, r => {
+    const row = fxRow(e.name, fxSub(e), { type: e.type, cols: e.cols, entry: e }, r => {
       const id = e.ids[e.ids.length > 1 ? state.fxDir : 0];
       markSel(box, r);
-      setPreview({ type: e.type, cols: e.cols, entry: e }, e.name, 'Leiste · ID ' + hex2(id), { t: 'fx', id });
+      setPreview({ type: e.type, cols: e.cols, entry: e }, e.name, 'Leiste' + idText(id), { t: 'fx', id });
       run({ t: 'fx', id });
     });
     if (curId !== null && e.ids.indexOf(curId) >= 0) row.classList.add('sel');
@@ -2335,7 +2355,9 @@ function renderKombis() {
   KOMBIS.forEach((k, i) => {
     const x = FX_BY_ID[k[2]];
     const spec = { type: x.e.type, cols: x.e.cols, rev: x.dir === 1 };
-    const sub = 'Leiste ' + hex2(k[2]) + (cfgMask() ? ' · RGB ' + k[1].map(c => hex2(c[0])).join('/') : '');
+    // Fußraum (Zone 10) nur nennen, wenn verbaut
+    const foot = cfgMask() & 0x10 ? k[1].find(c => c[1] & 0x10) : null;
+    const sub = x.e.name + (foot && BUNT_BY_ID[foot[0]] ? ' + ' + BUNT_BY_ID[foot[0]].name : '') + idText(k[2]);
     box.appendChild(fxRow(k[0], sub, spec, r => {
       markSel(box, r);
       setPreview(spec, k[0], 'Kombi #' + (i + 1), { t: 'kombi', i });
@@ -2344,16 +2366,17 @@ function renderKombis() {
   });
 }
 
+const BUNT_TYPE = { static: 'Feste Farbe', breathe: 'Atmen', fade: 'Verlauf', flash: 'Blitz', jump: 'Sprung' };
 function renderBunt() {
   const box = $('buntList');
   Preview.detachWithin(box);
   box.textContent = '';
   for (const m of BUNT) {
     const spec = { type: m.type, cols: m.cols, uniform: true };
-    box.appendChild(fxRow(m.name, 'ID ' + hex2(m.id), spec, r => {
+    box.appendChild(fxRow(m.name, BUNT_TYPE[m.type] + idText(m.id), spec, r => {
       markSel(box, r);
       const mask = rgbTarget();
-      setPreview(spec, m.name, maskNames(mask) + ' · ID ' + hex2(m.id), { t: 'bunt', id: m.id, mask });
+      setPreview(spec, m.name, maskNames(mask) + idText(m.id), { t: 'bunt', id: m.id, mask });
       run({ t: 'bunt', id: m.id, mask });
     }));
   }
@@ -2515,6 +2538,18 @@ function bootCmds() {
   return out;
 }
 
+// Gewählte Optionen für die Rückfrage
+function bootRows() {
+  const col = (rb, hex) => rb ? ['Regenbogen', 'linear-gradient(90deg,#ff3b3b,#ffcc00,#2ecc71,#00c8ff,#7a5cff)'] : ['Eigene Farbe', hex];
+  const dir = v => v ? 'Hinten → vorne' : 'Vorne → hinten';
+  const rows = [['Startfarbe', ...col(bootCfg.flowRainbow, bootCfg.flowHex)], ['Laufrichtung', dir(bootCfg.host)]];
+  if (config && config.doors) rows.push(['Türleisten', dir(bootCfg.slaves)]);
+  rows.push(['Rückfluss', bootCfg.reflow ? 'An' : 'Aus']);
+  if (bootCfg.reflow) rows.push(['Farbe Rückfluss', ...col(bootCfg.reflowRainbow, bootCfg.reflowHex)]);
+  rows.push(['Klassik-Modus', bootCfg.classic ? 'An' : 'Aus'], ['Symmetrisch', bootCfg.sym ? 'An' : 'Aus']);
+  return rows;
+}
+
 function renderBootCfg() {
   const mode = (boxId, key, pickId, opts) => {
     const box = $(boxId);
@@ -2542,7 +2577,6 @@ function renderBootCfg() {
   $('bootHint').textContent = 'Vorschau: ' + (bootCfg.classic ? 'Ein weißer Punkt läuft ' + there + ', danach kommt der Regenbogen.'
     : 'Licht läuft ' + there + (bootCfg.reflow ? ' und dann wieder zurück.' : '.'))
     + (config && config.doors ? '' : ' „Vorne“ ist in der Vorschau links.');
-  $('bootPreview').textContent = 'Sendet:\n' + bootCmds().map(c => Proto.toHex(c[0])).join('\n');
   const bc = $('carBoot');
   if (!bc.firstChild) bc.innerHTML = carSvg();
   for (const p of bc.querySelectorAll('.lt')) {
@@ -2559,10 +2593,11 @@ function initBootCfg() {
   for (const [id, key] of [['bdSym', 'sym'], ['bdReflow', 'reflow'], ['bdClassic', 'classic']]) {
     $(id).onchange = e => { bootCfg[key] = e.target.checked; saveBootCfg(); };
   }
-  // Ohne Rückfrage: Befehle sind am Auto bestätigt und lassen sich jederzeit neu setzen
-  $('btnBootSend').onclick = () => {
+  $('btnBootSend').onclick = async () => {
     buzz();
-    for (const [bytes, label] of bootCmds()) Queue.add(bytes, label);
+    const cmds = bootCmds();
+    if (!await ask('Startanimation speichern?', 'Die LEDs blinken kurz, wenn es geklappt hat.', 'Speichern', bootRows())) return;
+    for (const [bytes, label] of cmds) Queue.add(bytes, label);
     toastSaved();
   };
   renderBootCfg();
@@ -2613,7 +2648,7 @@ function renderWiring() {
       c.onclick = async () => {
         buzz();
         const bytes = make(o);
-        if (!await ask('Farbreihenfolge ' + o + '?', 'UNGETESTET. ' + label + ', wird dauerhaft im Controller gespeichert.\nSendet: ' + Proto.toHex(bytes), 'Senden')) return;
+        if (!await ask('Farbreihenfolge speichern?', 'Noch nicht am Auto getestet. Bleibt dauerhaft im Controller gespeichert.', 'Speichern', [['Gilt für', label], ['Reihenfolge', o]])) return;
         Queue.add(bytes, 'Farbreihenfolge ' + label + ' ' + o);
         toastSaved();
         wiring[key] = o; wiring.at[key] = today();
@@ -2643,8 +2678,9 @@ function initWiring() {
     if (slaves.some(v => v > host)) { toast('Türen dürfen nicht mehr LEDs haben als vorne'); return; }
     const bytes = Proto.ledCount(host, ...slaves);
     const warn = host < 80 ? '\nAchtung: Laut Original-App soll der Haupt-Controller mindestens 80 haben.' : '';
-    if (!await ask('LED-Anzahl ' + host + ' senden?',
-      'UNGETESTET. Wird dauerhaft gespeichert, der Controller startet danach neu (Verbindung kurz weg).' + warn + '\nSendet: ' + Proto.toHex(bytes), 'Senden')) return;
+    if (!await ask('LED-Anzahl speichern?',
+      'Noch nicht am Auto getestet. Bleibt dauerhaft gespeichert, der Controller startet danach neu (Verbindung kurz weg).' + warn, 'Speichern',
+      [['Lichtleiste vorne', String(host)]].concat(config.doors ? slaves.map((v, i) => ['Tür-Controller ' + (i + 1), String(v)]) : []))) return;
     Queue.add(bytes, 'LED-Anzahl ' + host + (config.doors ? ' / ' + slaves.join(' / ') : ''));
     wiring.host = host;
     wiring.slaves = config.doors ? slaves : [null, null, null, null];
@@ -2955,7 +2991,7 @@ function init() {
       if (x && x.e.ids.length > 1) {
         const id = x.e.ids[state.fxDir];
         state.cur = { t: 'fx', id };
-        $('pvMeta').textContent = 'Leiste · ID ' + hex2(id) + (x.e.seen ? '' : ' · Vorschau geschätzt');
+        $('pvMeta').textContent = 'Leiste' + idText(id) + (x.e.seen ? '' : ' · Vorschau geschätzt');
         run(state.cur);
       }
     }
@@ -2978,6 +3014,8 @@ function init() {
   $('btnDisconnect').onclick = () => { buzz(); AutoConn.pause(); BLE.disconnect(); };
   $('optAll').checked = !!settings.allDevices;
   $('optReplay').checked = !!settings.replay;
+  $('optIds').checked = showIds();
+  $('optIds').onchange = e => { settings.showIds = e.target.checked; Store.set('settings', settings); if (config) { renderFxList(); renderKombis(); renderBunt(); } };
   $('optAll').onchange = e => { settings.allDevices = e.target.checked; Store.set('settings', settings); };
   $('optReplay').onchange = e => { settings.replay = e.target.checked; Store.set('settings', settings); };
   $('btnSetup').onclick = () => { buzz(); openSetup(); };
@@ -2987,7 +3025,7 @@ function init() {
     buzz();
     if (!bootOk) {
       bootOk = await ask('Startanimation ' + (on ? 'an' : 'aus') + '?',
-        'UNGETESTET. Der Befehl wird vermutlich dauerhaft im Controller gespeichert.\nSendet: ' + Proto.toHex(Proto.bootEffect(on)), 'Senden');
+        'Noch nicht am Auto getestet. Bleibt vermutlich dauerhaft gespeichert.', 'Speichern', [['Beim Einschalten der Zündung', on ? 'An' : 'Aus']]);
       if (!bootOk) return;
     }
     Queue.add(Proto.bootEffect(on), 'Startanimation ' + (on ? 'an' : 'aus'));
