@@ -480,12 +480,12 @@
         <p class="hint">Türleisten <span class="tag">UNGETESTET</span></p>
         <div class="chips" id="dirSlavesMode"></div>
       </div>
-      <label class="check"><input type="checkbox" id="bdReflow"> Rückfluss (läuft danach wieder zurück)</label>
-      <label class="check"><input type="checkbox" id="bdClassic"> Klassik-Modus (weißer Punkt, dann Regenbogen)</label>
 
       <h2 class="mt" style="margin-top:18px">Verlauf</h2>
       <div class="chips" id="symMode"></div>
       <p class="hint">Gilt auch für alle Laufeffekte, nicht nur für die Startanimation. „Gespiegelt“ heißt: gespiegelt an der Mitte jeder Leiste.</p>
+      <label class="check"><input type="checkbox" id="bdReflow"> Rückfluss (läuft danach wieder zurück)</label>
+      <label class="check"><input type="checkbox" id="bdClassic"> Klassik-Modus (weißer Punkt, dann Regenbogen)</label>
 
       <div id="reflowWrap">
         <h2 class="mt" style="margin-top:14px">Farbe Rückfluss</h2>
@@ -2600,6 +2600,7 @@ function renderBootCfg() {
   const there = bootCfg.host ? 'von hinten nach vorne' : 'von vorne nach hinten';
   $('bootHint').textContent = 'Vorschau: ' + (bootCfg.classic ? 'Ein weißer Punkt läuft ' + there + ', danach kommt der Regenbogen.'
     : 'Licht läuft ' + there + (bootCfg.reflow ? ' und dann wieder zurück.' : '.'))
+    + (bootCfg.sym ? ' Gespiegelt an der Mitte jeder Leiste.' : '')
     + (config && config.doors ? '' : ' „Vorne“ ist in der Vorschau links.');
   const bc = $('carBoot');
   if (!bc.firstChild) bc.innerHTML = carSvg();
