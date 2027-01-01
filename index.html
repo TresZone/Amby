@@ -433,12 +433,12 @@
     </div>
 
     <div class="card" id="wiringCard">
-      <h2>Leisten einstellen <span class="tag">UNGETESTET</span></h2>
+      <h2>Leisten einstellen</h2>
       <p class="hint" style="margin-top:0">Nur ändern, wenn etwas falsch aussieht. Wird dauerhaft im Controller gespeichert, die App kann die alten Werte nicht auslesen.</p>
 
       <div id="ledCountWrap">
         <h2 class="mt" style="margin-top:14px">LED-Anzahl</h2>
-        <p class="hint" style="margin-top:0">Wenn Effekte zu früh enden oder über die Leiste hinauslaufen. Der Controller startet danach neu.</p>
+        <p class="hint" style="margin-top:0">Leiste gekürzt? Dann hier die echte Anzahl eintragen. Ist sie zu hoch, dauert die Startanimation länger und die Mitte beim Spiegeln sitzt falsch. Der Controller startet danach neu.</p>
         <div class="numrow"><label for="ledHost">Lichtleiste vorne</label><input type="number" id="ledHost" min="15" max="255" step="1" inputmode="numeric" placeholder="z. B. 80"></div>
         <div id="ledSlaves"></div>
         <div class="row mt"><button id="btnLedSend" class="btn primary">LED-Anzahl senden</button></div>
@@ -446,7 +446,7 @@
       </div>
 
       <div id="orderStripWrap">
-        <h2 class="mt" style="margin-top:18px">Farbreihenfolge Lichtleiste</h2>
+        <h2 class="mt" style="margin-top:18px">Farbreihenfolge Lichtleiste <span class="tag">UNGETESTET</span></h2>
         <p class="hint" style="margin-top:0">Erst „Rot testen“. Leuchtet es nicht rot, eine andere Reihenfolge senden und nochmal testen.</p>
         <div class="row"><button id="btnTestStrip" class="btn">Rot testen</button></div>
         <div class="chips order mt" id="orderStrip"></div>
@@ -454,7 +454,7 @@
       </div>
 
       <div id="orderRgbWrap">
-        <h2 class="mt" style="margin-top:18px">Farbreihenfolge einfarbig</h2>
+        <h2 class="mt" style="margin-top:18px">Farbreihenfolge einfarbig <span class="tag">UNGETESTET</span></h2>
         <p class="hint" style="margin-top:0">Für Fußraum und Türtaschen. Erst „Rot testen“, dann wie oben.</p>
         <div class="row"><button id="btnTestRgb" class="btn">Rot testen</button></div>
         <div class="chips order mt" id="orderRgb"></div>
@@ -468,7 +468,7 @@
         <button id="btnBootOn" class="btn">An</button>
         <button id="btnBootOff" class="btn">Aus</button>
       </div>
-      <p class="hint">Schaltet die Animation beim Einschalten der Zündung an oder aus <span class="tag">UNGETESTET</span>. Den aktuellen Wert kann die App nicht auslesen.</p>
+      <p class="hint">Bei „Aus“ geht beim Einschalten der Zündung direkt dein eingestelltes Licht an. Der Controller startet nach dem Umschalten neu. Den aktuellen Wert kann die App nicht auslesen.</p>
 
       <h2 class="mt" style="margin-top:18px">Startfarbe</h2>
       <div class="chips" id="flowMode"></div>
@@ -482,7 +482,10 @@
       </div>
       <label class="check"><input type="checkbox" id="bdReflow"> Rückfluss (läuft danach wieder zurück)</label>
       <label class="check"><input type="checkbox" id="bdClassic"> Klassik-Modus (weißer Punkt, dann Regenbogen)</label>
-      <label class="check"><input type="checkbox" id="bdSym"> Symmetrisch <span class="tag">UNGETESTET</span></label>
+
+      <h2 class="mt" style="margin-top:18px">Verlauf</h2>
+      <div class="chips" id="symMode"></div>
+      <p class="hint">Gilt auch für alle Laufeffekte, nicht nur für die Startanimation. „Gespiegelt“ heißt: gespiegelt an der Mitte jeder Leiste.</p>
 
       <div id="reflowWrap">
         <h2 class="mt" style="margin-top:14px">Farbe Rückfluss</h2>
@@ -547,7 +550,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 1.9.4 (31.12.2026)';
+const APP_VERSION = 'Ambi 1.9.5 (01.01.2027)';
 
 /* =====================================================================
    PROTOKOLL
@@ -624,7 +627,7 @@ const Proto = (() => {
 
     // Startanimation („Start Effect“) an/aus. xx: Bit0 = Boot-up-Effekt, Bit1 immer 1 → an = 03, aus = 02
     // Die Original-App sendet beim MHRS-QA immer beide Formate, zuerst 8E, dann 7E:
-    //   8E 03 55 xx F0   UNGETESTET (Decompile: DeviceEditActivity.toggleStartEffect)
+    //   8E 03 55 xx F0   BESTÄTIGT 01.01.2027 (beide zusammen): wirkt, Controller startet neu statt zu blinken
     //   7E 07 55 xx F0 FF FF 00 EF   allein OHNE WIRKUNG am Auto (31.12.2026, kein Blinken)
     bootEffect(on) {
       const x = on ? 0x03 : 0x02;
@@ -643,8 +646,9 @@ const Proto = (() => {
     // Richtung des Fließeffekts: 7E 03 D2 bb FF FF FF FF EF
     // BESTÄTIGT 29.12.2026: Bit0 Haupt-Controller: 1 = von hinten nach vorne, 0 = von vorne nach hinten
     //                       Bit6 = 1: Rückfluss an, 0: aus · Bit7 = 1: Klassik-Modus
-    // UNGETESTET: Bit1–4 Tür-Controller 1–4 (vermutlich wie Bit0), Bit5 = 1: symmetrisch.
-    //             Mit Bit5 = 0 lief die Animation am Auto nicht symmetrisch.
+    // BESTÄTIGT 01.01.2027: Bit5 = 1: an der Mitte jeder Leiste gespiegelt, auch bei Laufeffekten.
+    //                       Der laufende Effekt übernimmt es erst, wenn er neu gesendet wird.
+    // UNGETESTET: Bit1–4 Tür-Controller 1–4 (vermutlich wie Bit0)
     flowDirection(o) {
       let b = 0;
       if (o.host) b |= 0x01;
@@ -657,7 +661,7 @@ const Proto = (() => {
 
     // LED-Anzahl („Symphony-Gruppenpunkte“): 7E 07 D0 hh s1 s2 s3 s4 EF
     // hh = Haupt-Controller, s1–s4 = Tür-Controller 1–4, je 15–255. Gerät startet neu.
-    // UNGETESTET (Decompile), dauerhaft gespeichert
+    // BESTÄTIGT 01.01.2027 (zu hoher Wert: längere Startanimation, Mitte verschoben), dauerhaft gespeichert
     ledCount(host, s1, s2, s3, s4) {
       const n = v => Math.max(15, byte(v));
       return [0x7E, 0x07, 0xD0, n(host), n(s1), n(s2), n(s3), n(s4), 0xEF];
@@ -1070,6 +1074,8 @@ function toast(text, ms) {
 // Nach dem Senden gespeicherter Einstellungen. BESTÄTIGT am Auto (Philipp, 31.12.2026):
 // die LEDs blinken kurz, wenn der Controller gespeichert hat.
 function toastSaved() { if (BLE.isConnected()) toast('Gesendet. Die LEDs blinken kurz, wenn es geklappt hat.', 4500); }
+// An/Aus der Startanimation und LED-Anzahl: der Controller blinkt nicht, sondern startet neu (Philipp, 01.01.2027).
+function toastRestart() { if (BLE.isConnected()) toast('Gesendet. Der Controller startet neu, die Verbindung ist kurz weg.', 4500); }
 
 // Bestätigungsdialog (eigener, kein window.confirm)
 // rows: gewählte Optionen als [Name, Wert, Farbe (optional)]
@@ -1727,6 +1733,7 @@ function setLastZones(mask, a) {
 
 function run(a) {
   if (!config) return;
+  lightOff = false;
   const cm = cfgMask();
   switch (a.t) {
     case 'color': {
@@ -1770,6 +1777,17 @@ function replay() {
   }
   for (const k of Object.keys(groups)) { sendRgb(groups[k].a, groups[k].mask); n++; }
   if (n) log('INFO', 'Letzter Zustand wird neu gesendet');
+}
+
+// „Gespiegelt“ übernimmt der laufende Effekt erst, wenn er neu gewählt wird (Philipp am Auto, 01.01.2027).
+// Darum nach dem Speichern den aktiven Effekt neu senden, sobald das Blinken vorbei ist.
+let refreshTimer = null, lightOff = false;
+function refreshStrip() {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    const a = state.last.strip;
+    if (BLE.isConnected() && !lightOff && config.strip && a && a.t !== 'color') sendStrip(a);
+  }, 1500);
 }
 
 function setBrightness(v, stripOnly) {
@@ -1871,7 +1889,7 @@ function bootPx(now, g) {
   const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   const edge = (from, pos) => cl(((t - from) / F * (1 + soft) - pos) / soft);
   let p = bootCfg.host ? 1 - g : g;                      // 0 = hier fängt es an
-  if (bootCfg.sym) p = Math.abs(2 * p - 1);              // UNGETESTET: aus der Mitte nach außen
+  if (bootCfg.sym) p = Math.abs(2 * p - 1);              // gespiegelt, am Auto wie hier (01.01.2027)
   const end = hexToRgb(state.color || '#ffffff'), rainbow = Fx.hue(p * 0.85);
   const fade = cl((T - t) / 0.4);
   if (bootCfg.classic) {
@@ -2515,7 +2533,7 @@ function cfgSummary() {
 
 /* =====================================================================
    STARTANIMATION: Farbe + Laufrichtung (am Auto bestätigt 29.12.2026,
-   außer symmetrisch und Tür-Controller)
+   gespiegelt 01.01.2027, außer Tür-Controller)
    Der Controller kann die Werte nicht zurückmelden, darum merkt sich die
    App nur, was zuletzt gesendet bzw. eingestellt wurde.
    ===================================================================== */
@@ -2540,7 +2558,7 @@ function bootCmds() {
   // Ohne Türleisten ist deren Richtung ausgeblendet: dann wie die Original-App 0 senden
   const dir = Object.assign({}, bootCfg, { slaves: !!(config && config.doors && bootCfg.slaves) });
   out.push([Proto.flowDirection(dir), 'Laufrichtung ' + (bootCfg.host ? 'hinten→vorne' : 'vorne→hinten')
-    + (bootCfg.reflow ? ' + Rückfluss' : '') + (bootCfg.classic ? ' + Klassik' : '') + (bootCfg.sym ? ' + symmetrisch' : '')]);
+    + (bootCfg.reflow ? ' + Rückfluss' : '') + (bootCfg.classic ? ' + Klassik' : '') + (bootCfg.sym ? ' + gespiegelt' : '')]);
   return out;
 }
 
@@ -2552,7 +2570,7 @@ function bootRows() {
   if (config && config.doors) rows.push(['Türleisten', dir(bootCfg.slaves)]);
   rows.push(['Rückfluss', bootCfg.reflow ? 'An' : 'Aus']);
   if (bootCfg.reflow) rows.push(['Farbe Rückfluss', ...col(bootCfg.reflowRainbow, bootCfg.reflowHex)]);
-  rows.push(['Klassik-Modus', bootCfg.classic ? 'An' : 'Aus'], ['Symmetrisch', bootCfg.sym ? 'An' : 'Aus']);
+  rows.push(['Klassik-Modus', bootCfg.classic ? 'An' : 'Aus'], ['Verlauf', bootCfg.sym ? 'Gespiegelt' : 'Von Ende zu Ende']);
   return rows;
 }
 
@@ -2572,10 +2590,10 @@ function renderBootCfg() {
   mode('reflowMode', 'reflowRainbow', 'reflowPickWrap');
   mode('dirMode', 'host', null, DIRS);
   mode('dirSlavesMode', 'slaves', null, DIRS);
+  mode('symMode', 'sym', null, [[false, 'Von Ende zu Ende'], [true, 'Gespiegelt']]);
   $('dirSlavesWrap').hidden = !(config && config.doors);
   $('flowColor').value = bootCfg.flowHex;
   $('reflowColor').value = bootCfg.reflowHex;
-  $('bdSym').checked = bootCfg.sym;
   $('bdReflow').checked = bootCfg.reflow;
   $('bdClassic').checked = bootCfg.classic;
   $('reflowWrap').hidden = !bootCfg.reflow;
@@ -2596,7 +2614,7 @@ function saveBootCfg() { Store.set('bootCfg', bootCfg); renderBootCfg(); }
 function initBootCfg() {
   $('flowColor').oninput = e => { bootCfg.flowHex = e.target.value; saveBootCfg(); };
   $('reflowColor').oninput = e => { bootCfg.reflowHex = e.target.value; saveBootCfg(); };
-  for (const [id, key] of [['bdSym', 'sym'], ['bdReflow', 'reflow'], ['bdClassic', 'classic']]) {
+  for (const [id, key] of [['bdReflow', 'reflow'], ['bdClassic', 'classic']]) {
     $(id).onchange = e => { bootCfg[key] = e.target.checked; saveBootCfg(); };
   }
   $('btnBootSend').onclick = async () => {
@@ -2605,6 +2623,7 @@ function initBootCfg() {
     if (!await ask('Startanimation speichern?', 'Die LEDs blinken kurz, wenn es geklappt hat.', 'Speichern', bootRows())) return;
     for (const [bytes, label] of cmds) Queue.add(bytes, label);
     toastSaved();
+    refreshStrip();
   };
   renderBootCfg();
 }
@@ -2612,7 +2631,8 @@ function initBootCfg() {
 
 /* =====================================================================
    LEISTEN EINSTELLEN: LED-Anzahl + Farbreihenfolge (Werkseinstellung)
-   UNGETESTET, dauerhaft im Controller. Die App merkt sich nur, was sie
+   LED-Anzahl bestätigt 01.01.2027, Farbreihenfolge UNGETESTET. Dauerhaft im
+   Controller. Die App merkt sich nur, was sie
    zuletzt gesendet hat (auslesen geht nicht).
    ===================================================================== */
 const ORDERS = ['RGB', 'RBG', 'GRB', 'GBR', 'BRG', 'BGR'];
@@ -2683,11 +2703,12 @@ function initWiring() {
     });
     if (slaves.some(v => v > host)) { toast('Türen dürfen nicht mehr LEDs haben als vorne'); return; }
     const bytes = Proto.ledCount(host, ...slaves);
-    const warn = host < 80 ? '\nAchtung: Laut Original-App soll der Haupt-Controller mindestens 80 haben.' : '';
+    const warn = host < 80 ? '\nDie Original-App empfiehlt mindestens 80. Bei einer gekürzten Leiste kann weniger richtig sein.' : '';
     if (!await ask('LED-Anzahl speichern?',
-      'Noch nicht am Auto getestet. Bleibt dauerhaft gespeichert, der Controller startet danach neu (Verbindung kurz weg).' + warn, 'Speichern',
+      'Bleibt dauerhaft gespeichert. Der Controller startet danach neu, die Verbindung ist kurz weg.' + warn, 'Speichern',
       [['Lichtleiste vorne', String(host)]].concat(config.doors ? slaves.map((v, i) => ['Tür-Controller ' + (i + 1), String(v)]) : []))) return;
     Queue.add(bytes, 'LED-Anzahl ' + host + (config.doors ? ' / ' + slaves.join(' / ') : ''));
+    toastRestart();
     wiring.host = host;
     wiring.slaves = config.doors ? slaves : [null, null, null, null];
     wiring.at.led = today();
@@ -2941,8 +2962,8 @@ function init() {
   for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => { buzz(); showTab(b.dataset.tab); };
 
   // Licht
-  $('btnOn').onclick = () => { buzz(); Queue.add(Proto.power(true), 'An'); };
-  $('btnOff').onclick = () => { buzz(); Queue.add(Proto.power(false), 'Aus'); };
+  $('btnOn').onclick = () => { buzz(); lightOff = false; Queue.add(Proto.power(true), 'An'); };
+  $('btnOff').onclick = () => { buzz(); lightOff = true; Queue.add(Proto.power(false), 'Aus'); };
   const sw = $('swatches');
   for (const hex of SWATCHES) {
     const b = el('button', 'swatch');
@@ -3029,9 +3050,9 @@ function init() {
   const boot = async on => {
     buzz();
     if (!await ask('Startanimation ' + (on ? 'an' : 'aus') + '?',
-      'Noch nicht am Auto getestet. Bleibt vermutlich dauerhaft gespeichert.', 'Speichern', [['Beim Einschalten der Zündung', on ? 'An' : 'Aus']])) return;
+      'Der Controller startet danach neu, die Verbindung ist kurz weg.', 'Speichern', [['Beim Einschalten der Zündung', on ? 'An' : 'Aus']])) return;
     for (const bytes of Proto.bootEffect(on)) Queue.add(bytes, 'Startanimation ' + (on ? 'an' : 'aus'));
-    toastSaved();
+    toastRestart();
   };
   initBootCfg();
   initWiring();
