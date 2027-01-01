@@ -473,6 +473,7 @@
       <h2 class="mt" style="margin-top:18px">Startfarbe</h2>
       <div class="chips" id="flowMode"></div>
       <div class="colorpick" id="flowPickWrap"><input type="color" id="flowColor" value="#ffffff"><span>Startet in dieser Farbe, dann Wechsel zur gewählten Farbe</span></div>
+      <div class="chips mt" id="flowTake"></div>
 
       <h2 class="mt" style="margin-top:18px">Laufrichtung</h2>
       <div class="chips" id="dirMode"></div>
@@ -491,6 +492,13 @@
         <h2 class="mt" style="margin-top:14px">Farbe Rückfluss</h2>
         <div class="chips" id="reflowMode"></div>
         <div class="colorpick" id="reflowPickWrap"><input type="color" id="reflowColor" value="#ffffff"><span>Farbe des Rückflusses</span></div>
+        <div class="chips mt" id="reflowTake"></div>
+      </div>
+
+      <div id="bootBriWrap">
+        <h2 class="mt" style="margin-top:18px">Helligkeit Startanimation <span class="val" id="bootBriVal">100</span></h2>
+        <input type="range" id="bootBri" min="1" max="100" step="1" value="100">
+        <p class="hint">Rechnet deine eigenen Farben dunkler, damit die Animation nicht heller ist als dein normales Licht. Beim Regenbogen geht das nicht. <span class="tag">UNGETESTET</span></p>
       </div>
 
       <div class="bootcar"><div class="car" id="carBoot"></div>
@@ -550,7 +558,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 1.9.5 (01.01.2027)';
+const APP_VERSION = 'Ambi 1.9.6 (01.01.2027)';
 
 /* =====================================================================
    PROTOKOLL
@@ -1654,6 +1662,7 @@ const state = {
   color: Store.get('color', '#ff0000'),
   sel: Store.get('sel2', null),           // { strip, mask }
   bri: Store.get('brightness', 100),
+  briOf: Object.assign({ strip: Store.get('brightness', 100), rgb: Store.get('brightness', 100) }, Store.get('briOf', {})), // zuletzt eingestellt je Teil
   speed: Store.get('speed', 85),
   speedRgb: Store.get('speedRgb', 50),
   mic: Store.get('mic', 50),
@@ -1797,6 +1806,9 @@ function setBrightness(v, stripOnly) {
   $('bri2').value = v; $('bri2Val').textContent = v;
   const strip = config.strip && (stripOnly || state.sel.strip);
   const mask = stripOnly ? 0 : state.sel.mask & cfgMask();
+  if (strip) state.briOf.strip = v;
+  if (mask) state.briOf.rgb = v;
+  Store.set('briOf', state.briOf);
   if (strip) Queue.add(Proto.brightness(v), 'Helligkeit ' + v + ' · ' + nameOf('strip'), 'bri:strip');
   if (mask) Queue.add(Proto.zoneBrightness(v, mask), 'Helligkeit ' + v + ' · ' + maskNames(mask), 'bri:' + mask);
 }
@@ -2537,7 +2549,7 @@ function cfgSummary() {
    Der Controller kann die Werte nicht zurückmelden, darum merkt sich die
    App nur, was zuletzt gesendet bzw. eingestellt wurde.
    ===================================================================== */
-const bootCfg = Object.assign({ flowRainbow: true, flowHex: '#ffffff', reflowRainbow: false, reflowHex: '#ffffff',
+const bootCfg = Object.assign({ flowRainbow: true, flowHex: '#ffffff', reflowRainbow: false, reflowHex: '#ffffff', bri: 100,
   host: true, slaves: true, sym: false, reflow: false, classic: false, v: 2 }, loadBootCfg());
 
 // Bis 1.8 waren „Rückfluss“ und „Symmetrisch“ verkehrt herum. Beim Übernehmen umdrehen,
@@ -2551,8 +2563,23 @@ function loadBootCfg() {
   return n;
 }
 
+// Für die Startanimation gibt es keinen Helligkeits-Befehl. Darum wird die Helligkeit in den
+// Farbwert gerechnet (linear). UNGETESTET: ob der Controller sein Licht genauso dimmt.
+function dimRgb(hex, bri) { return hexToRgb(hex).map(v => v ? Math.max(1, Math.round(v * bri / 100)) : 0); }
+
+// Aktuelle Farbe + Helligkeit einer Leiste/Zone in die Startanimation übernehmen
+function takeColor(key, src) {
+  const strip = src === 'strip', name = strip ? nameOf('strip') : nameOf(src);
+  const a = strip ? state.last.strip : ZBITS.filter(b => b & src).map(b => state.last.z[b]).find(Boolean);
+  if (!a || a.t !== 'color') { toast(name + ' leuchtet gerade nicht in einer festen Farbe. Wähle erst unter „Licht“ eine.', 4000); return; }
+  bootCfg[key + 'Hex'] = a.hex; bootCfg[key + 'Rainbow'] = false;
+  bootCfg.bri = Math.max(1, strip ? state.briOf.strip : state.briOf.rgb);
+  saveBootCfg();
+  toast('Übernommen mit ' + bootCfg.bri + ' % Helligkeit. Jetzt „An Controller senden“.', 4000);
+}
+
 function bootCmds() {
-  const f = hexToRgb(bootCfg.flowHex), r = hexToRgb(bootCfg.reflowHex);
+  const f = dimRgb(bootCfg.flowHex, bootCfg.bri), r = dimRgb(bootCfg.reflowHex, bootCfg.bri);
   const out = [[Proto.flowColor(f[0], f[1], f[2], bootCfg.flowRainbow), 'Startfarbe ' + (bootCfg.flowRainbow ? 'Regenbogen' : bootCfg.flowHex)]];
   if (bootCfg.reflow) out.push([Proto.reflowColor(r[0], r[1], r[2], bootCfg.reflowRainbow), 'Farbe Rückfluss ' + (bootCfg.reflowRainbow ? 'Regenbogen' : bootCfg.reflowHex)]);
   // Ohne Türleisten ist deren Richtung ausgeblendet: dann wie die Original-App 0 senden
@@ -2562,6 +2589,8 @@ function bootCmds() {
   return out;
 }
 
+const usesOwnColor = () => !bootCfg.flowRainbow || (bootCfg.reflow && !bootCfg.reflowRainbow);
+
 // Gewählte Optionen für die Rückfrage
 function bootRows() {
   const col = (rb, hex) => rb ? ['Regenbogen', 'linear-gradient(90deg,#ff3b3b,#ffcc00,#2ecc71,#00c8ff,#7a5cff)'] : ['Eigene Farbe', hex];
@@ -2570,6 +2599,7 @@ function bootRows() {
   if (config && config.doors) rows.push(['Türleisten', dir(bootCfg.slaves)]);
   rows.push(['Rückfluss', bootCfg.reflow ? 'An' : 'Aus']);
   if (bootCfg.reflow) rows.push(['Farbe Rückfluss', ...col(bootCfg.reflowRainbow, bootCfg.reflowHex)]);
+  if (usesOwnColor()) rows.push(['Helligkeit', bootCfg.bri + ' %']);
   rows.push(['Klassik-Modus', bootCfg.classic ? 'An' : 'Aus'], ['Verlauf', bootCfg.sym ? 'Gespiegelt' : 'Von Ende zu Ende']);
   return rows;
 }
@@ -2592,6 +2622,19 @@ function renderBootCfg() {
   mode('dirSlavesMode', 'slaves', null, DIRS);
   mode('symMode', 'sym', null, [[false, 'Von Ende zu Ende'], [true, 'Gespiegelt']]);
   $('dirSlavesWrap').hidden = !(config && config.doors);
+  for (const key of ['flow', 'reflow']) {
+    const box = $(key + 'Take');
+    box.textContent = '';
+    if (!config) continue;
+    const src = (config.strip ? ['strip'] : []).concat(ZGROUPS.filter(g => cfgMask() & g));
+    for (const x of src) {
+      const b = el('button', 'chip', 'Von „' + nameOf(x) + '“ übernehmen');
+      b.onclick = () => { buzz(); takeColor(key, x); };
+      box.appendChild(b);
+    }
+  }
+  $('bootBriWrap').hidden = !usesOwnColor();
+  $('bootBri').value = bootCfg.bri; $('bootBriVal').textContent = bootCfg.bri;
   $('flowColor').value = bootCfg.flowHex;
   $('reflowColor').value = bootCfg.reflowHex;
   $('bdReflow').checked = bootCfg.reflow;
@@ -2614,6 +2657,7 @@ function saveBootCfg() { Store.set('bootCfg', bootCfg); renderBootCfg(); }
 
 function initBootCfg() {
   $('flowColor').oninput = e => { bootCfg.flowHex = e.target.value; saveBootCfg(); };
+  $('bootBri').oninput = e => { bootCfg.bri = Number(e.target.value); saveBootCfg(); };
   $('reflowColor').oninput = e => { bootCfg.reflowHex = e.target.value; saveBootCfg(); };
   for (const [id, key] of [['bdReflow', 'reflow'], ['bdClassic', 'classic']]) {
     $(id).onchange = e => { bootCfg[key] = e.target.checked; saveBootCfg(); };
