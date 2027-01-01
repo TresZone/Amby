@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d10">
+<meta name="theme-color" content="#07090d">
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,109 +15,152 @@
 <title>Ambi</title>
 <style>
   :root {
-    --bg: #0b0d10; --card: #15181d; --card2: #1d2128; --line: #2a2f38;
-    --text: #e8eaed; --muted: #8a919c; --accent: #4f8cff;
-    --ok: #2ecc71; --warn: #f1c40f; --err: #ff5c5c;
-    --r: 16px; --hdr: 56px; --nav: 64px;
+    --bg: #07090d; --card: #12161d; --card2: #1c222c; --card3: #262d39; --line: #2c3441;
+    --text: #eef1f6; --muted: #98a2b3; --accent: #5b8dff; --accent2: #8b5cff; --live: 91,141,255;
+    --ok: #35d07f; --warn: #ffc53d; --err: #ff6464;
+    --r: 22px; --hdr: 60px; --nav: 70px;
     --st: env(safe-area-inset-top); --sb: env(safe-area-inset-bottom);
+    --spring: cubic-bezier(.3,1.5,.5,1);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
-  html, body { margin: 0; background: var(--bg); color: var(--text);
+  html { background: var(--bg); }
+  html, body { margin: 0; color: var(--text);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
   body { min-height: 100vh; overscroll-behavior-y: none; -webkit-user-select: none; user-select: none; }
   input, #log { -webkit-user-select: text; user-select: text; }
-  button { font: inherit; color: inherit; cursor: pointer; }
+  button { font: inherit; color: inherit; cursor: pointer; transition: transform .18s var(--spring), background-color .2s, border-color .2s, box-shadow .25s, opacity .2s; }
+  button:active { transform: scale(.955); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  svg.i { width: 24px; height: 24px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Lichtschein hinter der Oberfläche in der Farbe, die gerade leuchtet */
+  #aura { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; transition: opacity .6s; }
+  #aura i { position: absolute; width: 130vmax; height: 90vmax; border-radius: 50%; opacity: .5;
+    background: radial-gradient(closest-side, rgb(var(--c, 40,60,120)), transparent); }
+  #aura i:nth-child(1) { top: -52vmax; left: -50vmax; animation: drift1 17s ease-in-out infinite alternate; }
+  #aura i:nth-child(2) { bottom: -56vmax; right: -60vmax; opacity: .36; animation: drift2 23s ease-in-out infinite alternate; }
+  #aura.off { opacity: .15; }
+  @keyframes drift1 { to { transform: translate(26vmax, 9vmax); } }
+  @keyframes drift2 { to { transform: translate(-24vmax, -12vmax); } }
 
   /* Kopfzeile */
   header.top { position: fixed; top: 0; left: 0; right: 0; z-index: 30;
-    height: calc(var(--hdr) + var(--st)); padding: var(--st) 14px 0;
+    height: calc(var(--hdr) + var(--st)); padding: var(--st) 16px 0;
     display: flex; align-items: center; gap: 10px;
-    background: rgba(11,13,16,.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border-bottom: 1px solid #161a20; }
-  .logo { flex: 1; display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 21px; letter-spacing: .02em; }
-  .logo i { width: 24px; height: 7px; border-radius: 4px;
-    background: linear-gradient(90deg,#ff3b3b,#ffcc00,#2ecc71,#00c8ff,#7a5cff,#ff3bd4);
-    box-shadow: 0 0 12px rgba(122,92,255,.8); }
-  .conn { min-height: 40px; border: 0; border-radius: 99px; padding: 0 16px; font-size: 14px; font-weight: 700;
-    background: var(--accent); color: #fff; white-space: nowrap; }
-  .conn.connected { background: rgba(46,204,113,.15); color: var(--ok); }
-  .conn.busy { background: rgba(241,196,15,.15); color: var(--warn); }
-  .conn.error { background: rgba(255,92,92,.18); color: var(--err); }
+    background: rgba(7,9,13,.78); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  .logo { flex: 1; display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; letter-spacing: .01em; }
+  .logo i { width: 28px; height: 8px; border-radius: 4px;
+    background: linear-gradient(90deg,#ff3b3b,#ffcc00,#2ecc71,#00c8ff,#7a5cff,#ff3bd4,#ff3b3b) 0 0 / 200% 100%;
+    box-shadow: 0 0 14px rgba(var(--live),.9); animation: slide 5s linear infinite; }
+  @keyframes slide { to { background-position: -200% 0; } }
+  .conn { min-height: 44px; border: 0; border-radius: 99px; padding: 0 18px; font-size: 15px; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; white-space: nowrap; animation: callout 2.6s ease-in-out infinite; }
+  @keyframes callout { 0%, 100% { box-shadow: 0 0 0 0 rgba(91,141,255,0); } 50% { box-shadow: 0 0 20px 1px rgba(110,120,255,.6); } }
+  .conn.connected { background: rgba(53,208,127,.16); color: var(--ok); animation: none; }
+  .conn.busy { background: rgba(255,197,61,.16); color: var(--warn); animation: blink 1s ease-in-out infinite; }
+  .conn.error { background: rgba(255,100,100,.2); color: #ff8d8d; animation: none; }
+  @keyframes blink { 50% { opacity: .55; } }
 
-  main { padding: calc(var(--hdr) + var(--st) + 12px) 12px calc(var(--nav) + var(--sb) + 24px);
+  main { padding: calc(var(--hdr) + var(--st) + 10px) 14px calc(var(--nav) + var(--sb) + 26px);
     max-width: 640px; margin: 0 auto; }
+  section.tab:not([hidden]), .pane:not([hidden]) { animation: enter .32s cubic-bezier(.2,.8,.3,1); }
+  @keyframes enter { from { opacity: 0; transform: translateY(12px); } }
 
-  /* Tab-Leiste unten */
+  /* Leiste unten: Lichtpunkt gleitet zum gewählten Bereich */
   nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; display: flex; justify-content: center;
-    background: rgba(11,13,16,.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border-top: 1px solid #161a20; padding-bottom: var(--sb); }
-  nav.tabs button { flex: 1; max-width: 150px; height: var(--nav); background: none; border: 0; color: var(--muted);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 600; }
-  nav.tabs svg { width: 24px; height: 24px; }
+    background: rgba(9,11,16,.9); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding-bottom: var(--sb); }
+  nav.tabs button { flex: 1; max-width: 128px; height: var(--nav); background: none; border: 0; color: var(--muted); padding: 6px 0 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 650; }
+  nav.tabs svg.i { width: 27px; height: 27px; transition: transform .35s var(--spring), color .25s, filter .25s; }
   nav.tabs button.on { color: var(--text); }
-  nav.tabs button.on svg { color: var(--accent); filter: drop-shadow(0 0 6px rgba(79,140,255,.6)); }
+  nav.tabs button.on svg { color: rgb(var(--live)); transform: translateY(-2px) scale(1.1); filter: drop-shadow(0 0 7px rgba(var(--live),.8)); }
+  #navLed { position: absolute; top: 0; left: 0; width: 40px; height: 4px; border-radius: 0 0 4px 4px;
+    background: rgb(var(--live)); box-shadow: 0 0 16px 3px rgba(var(--live),.75); transition: transform .45s cubic-bezier(.3,1.25,.4,1); }
 
   /* Bausteine */
-  .card { background: var(--card); border-radius: var(--r); padding: 14px; margin-bottom: 12px; }
-  h2 { font-size: 13px; margin: 0 0 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
-    display: flex; align-items: center; gap: 6px; }
-  h2 .val { margin-left: auto; color: var(--text); font-size: 15px; letter-spacing: 0; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .card { background: rgba(18,22,29,.86); border-radius: var(--r); padding: 16px; margin-bottom: 12px; }
+  h1.page { font-size: 26px; line-height: 1.15; margin: 4px 2px 14px; letter-spacing: -.01em; }
+  h2 { font-size: 17px; margin: 0 0 12px; font-weight: 700; display: flex; align-items: center; gap: 8px; min-height: 24px; }
+  h2 .val, .sl .val { margin-left: auto; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  h2.sub { font-size: 16px; margin: 18px 0 10px; }
+  h2.sub:first-child { margin-top: 0; }
+  .headrow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .headrow h1.page { margin: 0 2px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
   .row > * { flex: 1 1 0; }
-  .btn { min-height: 52px; border: 0; border-radius: 14px; background: var(--card2); font-size: 16px; font-weight: 650; padding: 0 14px; }
-  .btn:active, .chip:active, .fxrow:active, .tile:active, .fav:active { filter: brightness(1.35); }
+  .btn { min-height: 54px; border: 0; border-radius: 16px; background: var(--card2); font-size: 16px; font-weight: 650; padding: 0 16px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
   .btn:disabled { opacity: .35; }
-  .btn.primary { background: var(--accent); color: #fff; }
-  .btn.small { min-height: 40px; font-size: 14px; flex: 0 0 auto; }
-  .btn.danger { background: rgba(255,92,92,.18); color: var(--err); }
-  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; line-height: 1.4; }
-  .tag { display: inline-block; font-size: 10px; font-weight: 700; color: var(--warn); border: 1px solid var(--warn); border-radius: 6px;
-    padding: 0 5px; text-transform: none; letter-spacing: 0; vertical-align: middle; }
-  .tag.ok { color: var(--ok); border-color: var(--ok); }
-  .mt { margin-top: 10px; }
-  input[type=range] { width: 100%; height: 40px; accent-color: var(--accent); margin: 0; }
-  input[type=text], input[type=number] { width: 100%; min-height: 50px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg);
+  .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+  .btn.small { min-height: 44px; font-size: 15px; flex: 0 0 auto; }
+  .btn.small svg.i { width: 20px; height: 20px; }
+  .txt { color: var(--muted); font-size: 15px; margin: 0 0 12px; line-height: 1.45; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--warn); background: rgba(255,197,61,.13); border-radius: 7px;
+    padding: 3px 7px; letter-spacing: .02em; vertical-align: middle; white-space: nowrap; }
+  .mt { margin-top: 12px; }
+  .starbtn { width: 50px; height: 50px; border-radius: 50%; border: 0; background: var(--card2); flex: 0 0 auto; display: grid; place-items: center; }
+  .starbtn.pop svg, .btn.pop svg { animation: starpop .55s var(--spring); fill: var(--warn); color: var(--warn); }
+  @keyframes starpop { 0% { transform: scale(.4) rotate(-50deg); } 60% { transform: scale(1.5); } 100% { transform: none; } }
+  input[type=text], input[type=number] { width: 100%; min-height: 50px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg);
     color: var(--text); font-size: 16px; padding: 0 12px; }
   input.mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
-  .numrow { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-  .numrow label { flex: 1; font-size: 15px; }
+  .numrow { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .numrow label { flex: 1; font-size: 16px; }
   .numrow input { width: 110px; flex: 0 0 auto; text-align: center; font-size: 18px; }
-  .chips.order .chip { flex: 1 1 28%; }
-  .lastsent { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
-  label.check { display: flex; align-items: center; gap: 12px; min-height: 44px; color: var(--text); font-size: 15px; }
-  label.check input { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--accent); }
+  .lastsent { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+  .lastsent:empty { display: none; }
 
-  /* Zonen-Chips */
+  /* Regler */
+  .sl { margin-top: 14px; }
+  .sl:first-child { margin-top: 0; }
+  .sl:last-child { margin-bottom: -8px; }
+  .sl > div { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 650; }
+  .sl > div svg.i { width: 21px; height: 21px; color: var(--muted); }
+  .sl .val.warn { color: var(--warn); }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 42px; margin: 0; background: none; touch-action: pan-y; --p: 50%; }
+  input[type=range]::-webkit-slider-runnable-track { height: 12px; border-radius: 6px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2)) 0 0 / var(--p) 100% no-repeat, var(--card3); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -9px; border-radius: 50%; border: 0;
+    background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); transition: transform .2s var(--spring), box-shadow .2s; }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); box-shadow: 0 0 0 9px rgba(91,141,255,.25); }
+
+  /* Schalter */
+  label.check { display: flex; align-items: center; gap: 14px; min-height: 52px; font-size: 16px; line-height: 1.3; }
+  label.check span { flex: 1; }
+  label.check input { -webkit-appearance: none; appearance: none; width: 52px; height: 32px; border-radius: 16px; background: var(--card3); margin: 0; flex: 0 0 auto;
+    position: relative; transition: background-color .25s; }
+  label.check input::before { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .3s var(--spring); }
+  label.check input:checked { background: var(--accent); }
+  label.check input:checked::before { transform: translateX(20px); }
+
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-  .chip { min-height: 46px; flex: 1 1 auto; border: 2px solid transparent; border-radius: 99px; background: var(--card2);
+  .chip { min-height: 48px; flex: 1 1 auto; border: 2px solid transparent; border-radius: 99px; background: var(--card2);
     font-size: 15px; font-weight: 650; padding: 0 16px; }
-  .chip.on { background: rgba(79,140,255,.18); border-color: var(--accent); color: #fff; }
-  .chips.small .chip { min-height: 36px; font-size: 13px; flex: 0 0 auto; padding: 0 12px; }
+  .chip.on { background: rgba(91,141,255,.2); border-color: var(--accent); }
+  .chips.small .chip { min-height: 40px; font-size: 14px; flex: 0 0 auto; padding: 0 13px; }
+  .chips.order .chip { flex: 1 1 28%; }
+  .chips.scroll { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px 12px; padding: 2px 14px; }
+  .chips.scroll .chip { flex: 0 0 auto; min-height: 44px; }
 
-  /* Start-Karte mit Auto + Ein/Aus */
-  .hero { display: flex; gap: 14px; align-items: center; }
-  .hero .car { width: 96px; flex: 0 0 auto; }
-  .hero .pw { flex: 1; display: flex; flex-direction: column; gap: 8px; }
-  .pw .btn { min-height: 56px; font-size: 18px; }
-  .pw .on { background: linear-gradient(135deg,#2a6cff,#7a5cff); color: #fff; }
+  /* Licht: Auto + Ein/Aus */
+  .hero { display: flex; gap: 18px; align-items: center; }
+  .hero .car { width: 104px; flex: 0 0 auto; }
+  .hero .pw { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .pw .btn { min-height: 64px; font-size: 19px; font-weight: 700; }
+  .pw .btn svg.i { width: 26px; height: 26px; }
+  .pw .on { background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 6px 24px rgba(100,110,255,.35); }
 
   /* Auto-Grafik */
+  .car { transition: opacity .5s, filter .5s; }
+  .car.off { opacity: .35; filter: grayscale(1) brightness(.6); }
   .car svg { width: 100%; height: auto; display: block; }
   .car .lt { transition: fill .25s, stroke .25s; }
   .car .lt.s { stroke: var(--c, #2a2f38); fill: none; }
   .car .lt.f { fill: var(--c, #2a2f38); }
   .car .lt.lit { filter: drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 5px var(--c)); }
   .car .lt.fxon { filter: url(#carGlow); }
-  .bootcar { display: flex; gap: 14px; align-items: center; margin-top: 16px; }
-  .bootcar .car { width: 84px; flex: 0 0 auto; }
-  .bootcar .hint { margin: 0; }
   .car .lt.fxon, .car .lt.fxon * { transition: none; }
-  .car .lt.anim { --c: #ff2a2a; animation: hue 3s linear infinite; }
-  @keyframes hue {
-    from { filter: drop-shadow(0 0 3px var(--c)) hue-rotate(0deg); }
-    to   { filter: drop-shadow(0 0 3px var(--c)) hue-rotate(360deg); }
-  }
 
   /* Startlogo: Lichtleiste „fließt“ an wie beim Einschalten der Zündung */
   #splash { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: flex; flex-direction: column;
@@ -143,126 +186,193 @@
   @keyframes spShine { 0% { opacity: 1; } 90% { opacity: 1; } 100% { stroke-dashoffset: -100; opacity: 0; } }
   @keyframes spName { to { opacity: 1; transform: none; } }
   @keyframes splashAuto { to { opacity: 0; visibility: hidden; } }
-  @media (prefers-reduced-motion: reduce) {
-    #splash .glow, #splash .fill, #splash .core, #splash .name { animation-duration: .01s; animation-delay: 0s; }
-    #splash .shine { display: none; }
-  }
 
   /* Farbrad */
-  .wheelwrap { position: relative; width: min(100%, 300px); aspect-ratio: 1; margin: 4px auto 0; touch-action: pan-y; }
-  #wheel { width: 100%; height: 100%; border-radius: 50%; display: block; touch-action: pan-y; transition: transform .15s; }
-  .wheelwrap.drag #wheel { transform: scale(1.02); }
-  .wheelwrap.drag #wheelMark { width: 40px; height: 40px; margin: -20px 0 0 -20px; }
-  .wheelhint { text-align: center; margin: 8px 0 0; }
-  #wheelMark { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
-    border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.6); pointer-events: none; }
-  .swatches { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 14px; }
-  .swatch { aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0; box-shadow: inset 0 0 0 2px rgba(255,255,255,.08); }
-  .swatch.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px #fff; }
-  .curline { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; color: var(--muted); }
-  .curline .dot { width: 18px; height: 18px; border-radius: 50%; flex: 0 0 auto; }
-  .curline span { flex: 1; }
+  .wheelbox { position: relative; padding-top: 16px; }
+  .wheelbox .starbtn { position: absolute; top: 12px; right: 0; z-index: 2; }
+  .wheelwrap { position: relative; width: min(78%, 290px); aspect-ratio: 1; margin: 0 auto; touch-action: pan-y; }
+  .wheelwrap::before { content: ""; position: absolute; inset: -7%; border-radius: 50%; background: var(--pick, transparent); filter: blur(26px); opacity: .5; transition: background-color .3s; }
+  #wheel { position: relative; width: 100%; height: 100%; border-radius: 50%; display: block; touch-action: pan-y; transition: transform .2s var(--spring); }
+  .wheelwrap.drag #wheel { transform: scale(1.03); }
+  .wheelwrap.drag #wheelMark { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+  #wheelMark { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; transition: width .15s, height .15s, margin .15s;
+    border: 4px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 2px 10px rgba(0,0,0,.6); pointer-events: none; }
+  .swatches { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 9px; margin: 20px 0 18px; }
+  .swatch { aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0; box-shadow: inset 0 0 0 2px rgba(255,255,255,.1); }
+  .swatch.on { box-shadow: 0 0 0 3px var(--card), 0 0 0 6px #fff; }
 
   /* Favoriten */
-  .favs { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin-top: 10px; }
-  .fav { position: relative; min-height: 72px; border-radius: 14px; border: 0; padding: 6px; background: var(--card2);
-    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px;
-    font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; overflow: hidden; }
-  .fav canvas { width: 100%; height: 12px; border-radius: 6px; background: #000; }
-  .fav .em { font-size: 24px; text-shadow: none; }
-  .fav span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .favs.editing .fav { outline: 2px dashed var(--err); outline-offset: -2px; }
-  .favs.editing .fav::after { content: "✕"; position: absolute; top: 3px; right: 7px; font-size: 14px; color: var(--err); text-shadow: none; }
-  .empty { color: var(--muted); font-size: 14px; grid-column: 1 / -1; }
+  .favs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .fav { position: relative; min-height: 76px; border-radius: 16px; border: 0; padding: 7px; background: var(--card2);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px;
+    font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000, 0 0 4px #000; overflow: hidden; min-width: 0; }
+  .fav canvas { width: 100%; height: 14px; border-radius: 7px; background: #000; margin-bottom: auto; margin-top: 8px; }
+  .fav .em { font-size: 26px; text-shadow: none; }
+  .fav span { max-width: 100%; line-height: 1.15; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .fav .em { display: block; overflow: visible; }
+  .favs.editing .fav { animation: wiggle .32s ease-in-out infinite alternate; box-shadow: inset 0 0 0 2px var(--err); }
+  .favs.editing .fav:nth-child(even) { animation-delay: -.16s; }
+  .favs.editing .fav::after { content: "✕"; position: absolute; top: 3px; right: 8px; font-size: 16px; color: #fff; }
+  @keyframes wiggle { from { transform: rotate(-1.3deg); } to { transform: rotate(1.3deg); } }
 
-  /* Effekte */
-  .prev { position: sticky; top: calc(var(--hdr) + var(--st) + 6px); z-index: 10;
-    box-shadow: 0 -18px 0 var(--bg), 0 8px 20px rgba(0,0,0,.55); }
-  #fxMain { width: 100%; height: 56px; display: block; background: #000; border-radius: 12px; }
-  .previnfo { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-  .previnfo div { flex: 1; min-width: 0; }
-  .previnfo b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .previnfo small { color: var(--muted); font-size: 12px; }
-  .starbtn { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--card2); font-size: 22px; flex: 0 0 auto; }
-  .seg { display: flex; background: var(--card); border-radius: 14px; padding: 4px; gap: 4px; margin-bottom: 12px; }
-  .seg button { flex: 1; min-height: 42px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 14px; font-weight: 700; }
-  .seg button.on { background: var(--card2); color: var(--text); }
-  .fxrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px; margin-bottom: 6px;
-    border: 2px solid transparent; border-radius: 14px; background: var(--card2); text-align: left; }
-  .fxrow canvas { width: 92px; height: 14px; border-radius: 7px; background: #000; flex: 0 0 auto; }
-  .fxrow .nm { flex: 1; min-width: 0; }
-  .fxrow b { display: block; font-size: 15px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fxrow small { display: block; color: var(--muted); font-size: 12px; }
-  .fxrow.sel { border-color: var(--accent); background: #18233a; }
-  .dirbtn { min-width: 120px; }
+  /* Effekte: vier große Bereiche mit Bildsymbol */
+  .seg { display: flex; gap: 9px; margin-bottom: 12px; }
+  .seg button { position: relative; flex: 1; min-width: 0; height: 96px; border: 2px solid transparent; border-radius: 20px; background: rgba(28,34,44,.9); color: var(--muted);
+    font-size: 15px; font-weight: 700; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  .seg button.on { color: #fff; border-color: var(--accent); background: linear-gradient(160deg, rgba(91,141,255,.36), rgba(139,92,255,.22)); box-shadow: 0 0 24px rgba(91,110,255,.3); }
+  .seg .ic { height: 32px; display: flex; align-items: center; justify-content: center; gap: 4px; filter: saturate(.75) brightness(.8); transition: filter .25s, transform .35s var(--spring); }
+  .seg .on .ic { filter: none; transform: scale(1.12); }
+  .seg .ic i { display: block; background: var(--c); animation-play-state: paused !important; }
+  .seg .on .ic i { animation-play-state: running !important; box-shadow: 0 0 8px var(--c); }
+  .ic-strip i { width: 7px; height: 18px; border-radius: 4px; animation: chase 1.2s linear infinite; }
+  @keyframes chase { 0%, 100% { opacity: 1; transform: scaleY(1.15); } 50% { opacity: .35; transform: scaleY(.8); } }
+  .ic-kombi { gap: 3px !important; }
+  .ic-kombi i { width: 6px; height: 18px; border-radius: 3px; animation: chase 1.2s linear infinite; }
+  .ic-kombi b { font-size: 20px; line-height: 1; margin: 0 2px 2px; }
+  .ic-kombi i:last-child { width: 20px; height: 20px; border-radius: 50%; animation: pulse 1.8s ease-in-out infinite; }
+  .ic-rgb { position: relative; width: 40px; }
+  .ic-rgb i { position: absolute; width: 21px; height: 21px; border-radius: 50%; mix-blend-mode: screen; animation: pulse 1.8s ease-in-out infinite; }
+  .ic-rgb i:nth-child(1) { top: 0; left: 10px; } .ic-rgb i:nth-child(2) { bottom: 0; left: 3px; animation-delay: -.6s; } .ic-rgb i:nth-child(3) { bottom: 0; right: 2px; animation-delay: -1.2s; }
+  @keyframes pulse { 50% { transform: scale(.78); opacity: .65; } }
+  .ic-eq { align-items: flex-end !important; }
+  .ic-eq i { width: 6px; height: 30px; border-radius: 3px; transform-origin: bottom; animation: eq .9s ease-in-out infinite alternate; }
+  @keyframes eq { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+
+  /* Große Vorschau, bleibt beim Scrollen stehen */
+  .prev { position: sticky; top: calc(var(--hdr) + var(--st)); z-index: 10; padding: 10px; background: #12161d;
+    box-shadow: 0 10px 26px rgba(0,0,0,.6); }
+  .stage { position: relative; }
+  .stage canvas { width: 100%; height: 62px; display: block; background: #000; border-radius: 14px; }
+  .previnfo.idle b { animation: breathe 2.6s ease-in-out infinite; }
+  .previnfo.idle .starbtn { visibility: hidden; }
+  @keyframes breathe { 50% { opacity: .6; } }
+  .ends { display: flex; justify-content: space-between; font-size: 14px; font-weight: 650; color: var(--muted); padding: 7px 4px 0; }
+  .previnfo { display: flex; align-items: center; gap: 10px; padding: 8px 0 0 6px; }
+  .previnfo b { flex: 1; min-width: 0; font-size: 18px; line-height: 1.2; }
+  .dirrow { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .dirrow button { flex: 1; min-height: 50px; border: 2px solid transparent; border-radius: 16px; background: var(--card2); color: var(--muted); font-size: 15px; font-weight: 650;
+    display: flex; align-items: center; justify-content: center; gap: 9px; }
+  .dirrow button.on { color: #fff; border-color: var(--accent); background: rgba(91,141,255,.2); }
+  .arr { display: inline-flex; gap: 1px; }
+  .arr i { width: 9px; height: 9px; border: solid currentColor; border-width: 3px 3px 0 0; transform: rotate(45deg); opacity: .4; margin-right: -2px; }
+  .arr.back { transform: scaleX(-1); }
+  .on .arr i { animation: arrow 1s linear infinite; }
+  .arr i:nth-child(2) { animation-delay: .16s !important; } .arr i:nth-child(3) { animation-delay: .32s !important; }
+  @keyframes arrow { 0%, 60%, 100% { opacity: .25; } 25% { opacity: 1; } }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  .fx { position: relative; min-width: 0; min-height: 84px; padding: 12px; border: 2px solid transparent; border-radius: 18px; background: rgba(28,34,44,.9); text-align: left;
+    display: flex; flex-direction: column; gap: 10px; font-size: 15px; font-weight: 650; line-height: 1.22; }
+  .fx canvas { width: 100%; height: 20px; border-radius: 10px; background: #000; flex: 0 0 auto; }
+  .fx.sel, .modetile.sel { border-color: var(--accent); background: linear-gradient(160deg, rgba(91,141,255,.3), rgba(139,92,255,.18)); box-shadow: 0 0 22px rgba(91,110,255,.28); }
+  .fx .id { color: var(--muted); font-size: 12px; font-weight: 500; }
+  .fx .two { display: flex; align-items: center; gap: 8px; }
+  .fx .two canvas { flex: 1; min-width: 0; }
+  .fx canvas.orb { background: none; border-radius: 0; flex: 0 0 auto; }
+  .fx .two canvas.orb { flex: 0 0 auto; width: 30px; height: 30px; margin: -5px -4px; }
+  .fx.center { align-items: center; text-align: center; padding: 8px 6px 12px; gap: 2px; font-size: 14px; }
+  .fx.center canvas.orb { width: 62px; height: 62px; }
+  .modetile { border: 2px solid transparent; border-radius: 18px; background: var(--card2); min-height: 92px; font-size: 15px; font-weight: 650; padding: 12px 6px 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; }
+  .modetile .bars { display: flex; gap: 4px; align-items: flex-end; height: 34px; }
+  .modetile .bars i { width: 6px; height: 34px; border-radius: 3px; background: linear-gradient(0deg, var(--accent), #e05cff); transform: scaleY(.3); transform-origin: bottom; }
+  .modetile.sel .bars i { animation: eq .5s ease-in-out infinite alternate; }
 
   /* Szenen */
-  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .tile { position: relative; aspect-ratio: 1; border: 2px solid transparent; border-radius: 16px; padding: 8px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-    font-size: 13px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); overflow: hidden; }
-  .tile .em { font-size: 30px; text-shadow: none; }
-  .tile.sel { border-color: #fff; }
-  .tile::before { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.35); z-index: 0; }
-  .tile > * { position: relative; z-index: 1; }
+  .tile { position: relative; aspect-ratio: 1; border: 0; border-radius: 20px; padding: 8px; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+    font-size: 14px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.9); overflow: hidden;
+    background: linear-gradient(135deg, var(--a), var(--b), var(--a)) 0 0 / 260% 260%; animation: pan 9s ease-in-out infinite alternate; }
+  @keyframes pan { to { background-position: 100% 100%; } }
+  .tile .em { font-size: 36px; line-height: 1; text-shadow: none; }
+  .tile::before { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.28); }
+  .tile > * { position: relative; }
+  .tile.sel { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px #fff, 0 0 34px var(--a); animation-duration: 2.5s; }
+  .tile.sel .em { animation: bob 1.3s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-5px) scale(1.14); } }
 
-  .colorpick { display: flex; align-items: center; gap: 12px; margin-top: 10px; color: var(--muted); font-size: 14px; }
-  .colorpick input { width: 56px; height: 44px; border: 0; padding: 0; background: none; border-radius: 10px; flex: 0 0 auto; }
-  .colorpick input::-webkit-color-swatch-wrapper { padding: 0; }
-  .colorpick input::-webkit-color-swatch { border: 0; border-radius: 10px; }
+  /* Startanimation */
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 18px; }
+  .pair:last-child { margin-bottom: 0; }
+  .pair .fx { min-height: 0; background: var(--card2); text-align: center; }
+  .pair .fx.sel { background: linear-gradient(160deg, rgba(91,141,255,.3), rgba(139,92,255,.18)); }
+  .ctile { position: relative; min-height: 58px; border: 2px solid transparent; border-radius: 18px; background: var(--card2); padding: 8px 10px; overflow: hidden;
+    display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 650; text-align: left; line-height: 1.2; cursor: pointer; }
+  .ctile.sel { border-color: var(--accent); background: linear-gradient(160deg, rgba(91,141,255,.3), rgba(139,92,255,.18)); }
+  .ctile i { width: 32px; height: 32px; border-radius: 50%; flex: 0 0 auto; box-shadow: inset 0 0 0 2px rgba(255,255,255,.18); background: var(--c); }
+  .ctile.none { opacity: .5; }
+  .ctile i.rb { background: conic-gradient(#ff3b3b,#ffcc00,#2ecc71,#00c8ff,#7a5cff,#ff3bd4,#ff3b3b); animation: spin 6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ctile input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .savebar { position: sticky; bottom: calc(var(--nav) + var(--sb) + 10px); z-index: 12; }
+  .savebar .btn { width: 100%; min-height: 60px; font-size: 18px; font-weight: 700; box-shadow: 0 8px 30px rgba(0,0,0,.6), 0 0 26px rgba(110,110,255,.45); }
+  .savebar .btn.done { background: #1d3a2c; color: #7ff0b3; box-shadow: 0 8px 30px rgba(0,0,0,.6); }
+  #btnBootOn.sel, #btnBootOff.sel { box-shadow: inset 0 0 0 2px var(--accent); background: rgba(91,141,255,.22); }
 
-  /* Debug */
-  #log { background: #000; border-radius: 10px; padding: 8px; height: 260px; overflow-y: auto; margin-top: 10px;
+  /* Mehr */
+  .status { display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 700; margin-bottom: 14px; }
+  .status svg.i, summary svg.i { width: 40px; height: 40px; padding: 9px; border-radius: 13px; background: var(--card3); }
+  .status.ok svg { background: rgba(53,208,127,.18); color: var(--ok); }
+  details.card { padding: 0 16px; }
+  details.card > summary { list-style: none; cursor: pointer; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 12px; min-height: 68px; }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::after { content: ""; width: 10px; height: 10px; border: solid var(--muted); border-width: 0 3px 3px 0; transform: rotate(45deg); margin: -5px 5px 0 auto; transition: transform .3s var(--spring); }
+  details[open].card > summary::after { transform: rotate(225deg); margin-top: 5px; }
+  details.card > .in { padding-bottom: 16px; animation: enter .3s; }
+  #log { background: #000; border-radius: 12px; padding: 8px; height: 260px; overflow-y: auto; margin-top: 12px;
     font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-all; }
   #log .TX { color: #7ee787; } #log .RX { color: #79c0ff; } #log .ERR { color: var(--err); } #log .INFO { color: #8b949e; }
-  details.card > summary { list-style: none; cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 700;
-    text-transform: uppercase; letter-spacing: .06em; display: flex; align-items: center; gap: 6px; min-height: 28px; }
-  details.card > summary::-webkit-details-marker { display: none; }
-  details.card > summary::after { content: "▾"; margin-left: auto; }
-  details[open].card > summary { margin-bottom: 10px; }
-  details[open].card > summary::after { content: "▴"; }
+  .foot { text-align: center; color: var(--muted); font-size: 14px; margin: 18px 0 0; }
 
-  .banner { background: rgba(255,92,92,.14); color: #ffb3b3; border-radius: var(--r); padding: 14px; margin-bottom: 12px; font-size: 15px; line-height: 1.4; }
-  .banner.info { background: rgba(79,140,255,.14); color: #cfe0ff; display: flex; align-items: center; gap: 12px; }
-  .banner.info span { flex: 1; }
+  .banner { background: #34191c; color: #ffc1c1; border-radius: var(--r); padding: 16px; margin-bottom: 12px; font-size: 15px; line-height: 1.4; }
+  .banner.info { background: #17233f; color: #d6e3ff; display: flex; align-items: center; gap: 12px; }
+  .banner.info span { flex: 1; font-weight: 650; }
 
   /* Einrichtung */
   #setup { position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow-y: auto;
     padding: calc(var(--st) + 20px) 16px calc(var(--sb) + 24px); }
   #setup .in { max-width: 560px; margin: 0 auto; }
-  #setup h1 { font-size: 26px; margin: 0 0 6px; }
-  #setup p.lead { color: var(--muted); margin: 0 0 16px; line-height: 1.4; }
-  #setup .car { width: 140px; margin: 0 auto 14px; }
-  .opt { display: block; width: 100%; text-align: left; border: 2px solid transparent; border-radius: 16px; background: var(--card);
-    padding: 14px; margin-bottom: 10px; }
-  .opt.on { border-color: var(--accent); background: #141d2d; }
-  .opt .t { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; }
-  .opt .t .box { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line); flex: 0 0 auto;
-    display: flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; }
+  #setup h1 { font-size: 28px; margin: 0 0 16px; }
+  #setup .car { width: 130px; margin: 0 auto 14px; }
+  .opt { display: block; width: 100%; text-align: left; border: 2px solid transparent; border-radius: 20px; background: var(--card);
+    padding: 16px; margin-bottom: 10px; transition: border-color .2s, background-color .2s; }
+  .opt.on { border-color: var(--accent); background: #151f38; }
+  .opt .t { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+  .opt .t .box { width: 28px; height: 28px; border-radius: 9px; border: 2px solid var(--line); flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center; font-size: 17px; color: #fff; }
   .opt.on .t .box { background: var(--accent); border-color: var(--accent); }
-  .opt .t .tag { margin-left: auto; color: var(--muted); border-color: var(--line); }
-  .opt .s { color: var(--muted); font-size: 14px; margin: 6px 0 0 36px; line-height: 1.35; }
-  .opt .nm { margin: 10px 0 0 36px; }
-  .opt .nm input { min-height: 44px; }
-  .optgroup { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 18px 4px 8px; }
-  .optgroup small { display: block; text-transform: none; letter-spacing: 0; font-weight: 400; margin-top: 2px; }
+  .opt .t .tag { margin-left: auto; color: var(--muted); background: var(--card3); }
+  .opt .s { color: var(--muted); font-size: 15px; margin: 6px 0 0 38px; line-height: 1.35; }
+  .opt .nm { margin: 10px 0 0 38px; }
+  .optgroup { font-size: 17px; font-weight: 700; margin: 20px 4px 10px; }
+  .optgroup small { display: block; font-size: 14px; color: var(--muted); font-weight: 400; margin-top: 2px; }
 
   /* Dialog + Toast */
-  #sheet { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; }
-  #sheet .box { width: 100%; max-width: 560px; background: var(--card); border-radius: 20px 20px 0 0;
-    padding: 20px 16px calc(var(--sb) + 16px); }
-  #sheet h3 { margin: 0 0 8px; font-size: 19px; }
-  #sheetRows { margin: 0 0 14px; border-radius: 12px; background: var(--card2); padding: 2px 14px; }
+  #sheet { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.65); display: flex; align-items: flex-end; justify-content: center; animation: fade .2s; }
+  #sheet .box { width: 100%; max-width: 560px; background: #161b24; border-radius: 28px 28px 0 0;
+    padding: 24px 18px calc(var(--sb) + 18px); animation: up .34s cubic-bezier(.2,.9,.3,1); max-height: 92vh; overflow-y: auto; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes up { from { transform: translateY(60%); } }
+  #sheet h3 { margin: 0 0 12px; font-size: 21px; }
+  #sheetRows { margin: 0 0 16px; border-radius: 16px; background: var(--card2); padding: 2px 14px; }
   #sheetRows div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; }
   #sheetRows div + div { border-top: 1px solid var(--line); }
   #sheetRows span { color: var(--muted); }
   #sheetRows b { display: flex; align-items: center; gap: 8px; text-align: right; }
-  #sheetRows i { width: 22px; height: 22px; border-radius: 7px; border: 1px solid var(--line); flex: 0 0 auto; }
-  #sheet p { margin: 0 0 16px; color: var(--muted); line-height: 1.45; white-space: pre-line; }
-  #toast { position: fixed; left: 50%; bottom: calc(var(--nav) + var(--sb) + 14px); transform: translateX(-50%) translateY(20px);
-    z-index: 70; background: #2a2f38; color: #fff; padding: 12px 18px; border-radius: 99px; font-size: 14px; font-weight: 600;
-    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: 90vw; text-align: center; }
-  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #sheetRows i { width: 22px; height: 22px; border-radius: 7px; flex: 0 0 auto; }
+  #sheet p { margin: 0 0 18px; color: #b9c1cf; line-height: 1.45; white-space: pre-line; }
+  #toast { position: fixed; left: 50%; bottom: calc(var(--nav) + var(--sb) + 16px); transform: translateX(-50%) translateY(24px) scale(.95);
+    z-index: 70; background: #f1f4fa; color: #10141b; padding: 13px 20px; border-radius: 24px; font-size: 15px; font-weight: 650;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .35s var(--spring); width: max-content; max-width: 90vw; text-align: center; }
+  #toast.show { opacity: 1; transform: translateX(-50%); }
+
+  @media (max-width: 350px) { .seg button { font-size: 13px; } nav.tabs button { font-size: 12px; } .ctile { font-size: 13px; gap: 7px; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; }
+    #splash .shine { display: none; }
+    #splash { animation-delay: 5s !important; }
+  }
 </style>
 </head>
 <body>
@@ -285,6 +395,25 @@
   <div class="name">AMBI</div>
 </div>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12c2.5-5 5-5 7.5 0s5 5 7.5 0 3.5-3.3 5-1"/><path d="M2 18c2.5-3 5-3 7.5 0s5 3 7.5 0"/><path d="M18 3l.8 1.7L20.5 5.5l-1.7.8L18 8l-.8-1.7-1.7-.8 1.7-.8z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-start" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5v5"/><path d="M8.6 8.8a5 5 0 1 0 6.8 0"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol>
+  <symbol id="i-speed" viewBox="0 0 24 24"><path d="M4 18a9.5 9.5 0 1 1 16 0"/><path d="M12 14l4-5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="M6.5 7l11 10L12 22V2l5.5 5-11 10"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><path d="M5 7l5 5-5 5M12 18h7"/></symbol>
+  <symbol id="i-led" viewBox="0 0 24 24"><rect x="2" y="9" width="20" height="6" rx="3"/><path d="M7 12h.01M12 12h.01M17 12h.01M7 5V4M12 5V3M17 5V4"/></symbol>
+</svg>
+
+<div id="aura" aria-hidden="true"><i></i><i></i></div>
+
 <header class="top">
   <div class="logo"><i></i>Ambi</div>
   <button id="btnConn" class="conn">Verbinden</button>
@@ -299,246 +428,235 @@
     <div class="card hero">
       <div class="car" id="carMain"></div>
       <div class="pw">
-        <button id="btnOn" class="btn on">An</button>
-        <button id="btnOff" class="btn">Aus</button>
+        <button id="btnOn" class="btn on"><svg class="i"><use href="#i-sun"/></svg>An</button>
+        <button id="btnOff" class="btn"><svg class="i"><use href="#i-moon"/></svg>Aus</button>
       </div>
     </div>
 
-    <div class="card" id="zoneCard">
-      <h2>Zonen</h2>
-      <div class="chips" id="zoneChips"></div>
-      <p class="hint" id="zoneHint" hidden>Lange drücken = Zonen kombinieren</p>
-    </div>
-
-    <div class="card">
-      <h2>Farbe</h2>
-      <div class="wheelwrap" id="wheelWrap"><canvas id="wheel"></canvas><div id="wheelMark"></div></div>
-      <p class="hint wheelhint">Tippen = Farbe · Knopf ziehen oder halten = schieben</p>
-      <div class="swatches" id="swatches"></div>
-      <div class="curline"><i class="dot" id="curDot"></i><span id="curText"></span>
-        <button id="btnColorFav" class="btn small">☆ Merken</button></div>
-    </div>
-
-    <div class="card">
-      <h2>Helligkeit <span class="val" id="briVal">100</span></h2>
-      <input type="range" id="bri" min="0" max="100" step="1" value="100">
-      <p class="hint" id="briHint"></p>
-    </div>
-
-    <div class="card">
+    <div class="card" id="favCard">
       <h2>Favoriten <button id="btnFavEdit" class="btn small" style="margin-left:auto">Bearbeiten</button></h2>
       <div class="favs" id="favs"></div>
+      <button id="btnFavAll" class="btn small mt" style="width:100%"></button>
+    </div>
+
+    <div class="card">
+      <div id="zoneCard"><div class="chips" id="zoneChips"></div></div>
+      <div class="wheelbox">
+        <button id="btnColorFav" class="starbtn" aria-label="Farbe merken"><svg class="i"><use href="#i-star"/></svg></button>
+        <div class="wheelwrap" id="wheelWrap"><canvas id="wheel"></canvas><div id="wheelMark"></div></div>
+      </div>
+      <div class="swatches" id="swatches"></div>
+      <div class="sl">
+        <div><svg class="i"><use href="#i-sun"/></svg>Helligkeit <span class="tag" id="briTag" hidden></span><span class="val" id="briVal">100</span></div>
+        <input type="range" id="bri" min="0" max="100" step="1" value="100" aria-label="Helligkeit">
+      </div>
     </div>
   </section>
 
   <!-- ============ EFFEKTE ============ -->
   <section id="tab-fx" class="tab" hidden>
+    <div class="seg" id="fxSeg">
+      <button data-seg="leiste"><span class="ic ic-strip"><i style="--c:#ff3b5c"></i><i style="--c:#ffb02e;animation-delay:-.96s"></i><i style="--c:#35e07f;animation-delay:-.72s"></i><i style="--c:#22c8ff;animation-delay:-.48s"></i><i style="--c:#8b5cff;animation-delay:-.24s"></i></span>Leiste</button>
+      <button data-seg="kombi"><span class="ic ic-kombi"><i style="--c:#ff3b5c"></i><i style="--c:#ffb02e;animation-delay:-.8s"></i><i style="--c:#35e07f;animation-delay:-.4s"></i><b>+</b><i style="--c:#7a6bff"></i></span>Kombis</button>
+      <button data-seg="rgb"><span class="ic ic-rgb"><i style="--c:#ff3030"></i><i style="--c:#19d319"></i><i style="--c:#3a5bff"></i></span>RGB</button>
+      <button data-seg="musik"><span class="ic ic-eq"><i style="--c:#22c8ff;animation-delay:-.2s"></i><i style="--c:#5b8dff;animation-delay:-.75s"></i><i style="--c:#8b5cff;animation-delay:-.45s"></i><i style="--c:#d65cff;animation-delay:-1.1s"></i><i style="--c:#ff4fa3;animation-delay:-.6s"></i></span>Musik</button>
+    </div>
+
     <div class="card prev">
-      <canvas id="fxMain"></canvas>
-      <div class="previnfo">
-        <div><b id="pvName">Effekt antippen</b><small id="pvMeta">Vorschau ist nur eine Annäherung</small></div>
-        <button id="btnFxFav" class="starbtn" aria-label="Merken">☆</button>
+      <div class="stage"><canvas id="fxMain"></canvas></div>
+      <div class="previnfo idle" id="pvInfo">
+        <b id="pvName"></b>
+        <button id="btnFxFav" class="starbtn" aria-label="Merken"><svg class="i"><use href="#i-star"/></svg></button>
       </div>
     </div>
 
-    <div class="seg" id="fxSeg">
-      <button data-seg="leiste">Leiste</button>
-      <button data-seg="kombi">Kombis</button>
-      <button data-seg="rgb">RGB</button>
-      <button data-seg="musik">Musik</button>
-    </div>
-
-    <div id="seg-leiste">
+    <div id="seg-leiste" class="pane">
       <div class="card">
-        <h2>Tempo <span class="tag ok">OK</span><span class="val" id="spdVal">85</span></h2>
-        <input type="range" id="spd" min="0" max="100" step="1" value="85">
-        <p class="hint">Normal ist etwa 85. Unter 80 wird es ruckelig.</p>
-        <h2 class="mt">Helligkeit Leiste <span class="tag ok">OK</span><span class="val" id="bri2Val">100</span></h2>
-        <input type="range" id="bri2" min="0" max="100" step="1" value="100">
-        <div class="row mt">
-          <button id="btnDir" class="btn dirbtn">Richtung ▶</button>
+        <div class="sl">
+          <div><svg class="i"><use href="#i-speed"/></svg>Tempo <span class="val" id="spdVal">85</span></div>
+          <input type="range" id="spd" min="0" max="100" step="1" value="85" aria-label="Tempo Leiste">
+        </div>
+        <div class="sl" style="margin-top:4px">
+          <div><svg class="i"><use href="#i-sun"/></svg>Helligkeit <span class="val" id="bri2Val">100</span></div>
+          <input type="range" id="bri2" min="0" max="100" step="1" value="100" aria-label="Helligkeit Leiste">
+        </div>
+        <div class="dirrow">
+          <button id="btnDirBack"><span class="arr back"><i></i><i></i><i></i></span>Rückwärts</button>
+          <button id="btnDirFwd">Vorwärts<span class="arr"><i></i><i></i><i></i></span></button>
         </div>
       </div>
-      <div class="chips small" id="fxCats" style="margin-bottom:10px"></div>
-      <div id="fxList"></div>
-      <p class="hint">Laufeffekte gehen an die Lichtleiste. Bei vielen Effekten ist die Vorschau nur geschätzt.</p>
+      <div class="chips scroll" id="fxCats"></div>
+      <div id="fxList" class="grid2"></div>
     </div>
 
-    <div id="seg-kombi">
-      <p class="hint" style="margin:0 0 10px">Die 25 Modi aus der Original-App: Laufeffekt für die Leiste plus passender RGB-Modus. <span class="tag">UNGETESTET</span></p>
-      <div id="kombiList"></div>
+    <div id="seg-kombi" class="pane">
+      <h2>Leiste und Fußraum zusammen <span class="tag">UNGETESTET</span></h2>
+      <div id="kombiList" class="grid2"></div>
     </div>
 
-    <div id="seg-rgb">
+    <div id="seg-rgb" class="pane">
       <div class="card">
-        <h2>Geht an <span class="val" id="rgbTarget">–</span></h2>
-        <h2 class="mt">Tempo RGB <span class="tag ok">OK</span><span class="val" id="spdRgbVal">50</span></h2>
-        <input type="range" id="spdRgb" min="0" max="100" step="1" value="50">
-        <p class="hint">Zonen wählst du im Tab „Licht“.</p>
+        <div class="sl">
+          <div><svg class="i"><use href="#i-speed"/></svg>Tempo <span class="val" id="spdRgbVal">50</span></div>
+          <input type="range" id="spdRgb" min="0" max="100" step="1" value="50" aria-label="Tempo RGB">
+        </div>
+        <button id="rgbTargetBtn" class="btn mt" style="width:100%">Geht an: <span id="rgbTarget">–</span></button>
       </div>
-      <div id="buntList"></div>
-      <p class="hint">Modi für die einfarbigen LEDs <span class="tag ok">OK</span></p>
+      <div id="buntList" class="grid3"></div>
     </div>
 
-    <div id="seg-musik">
+    <div id="seg-musik" class="pane">
       <div class="card">
-        <h2>Musik über Mikro im Controller <span class="tag ok">OK</span></h2>
+        <div class="sl">
+          <div><svg class="i"><use href="#i-mic"/></svg>Empfindlichkeit <span class="tag">UNGETESTET</span><span class="val" id="micVal">50</span></div>
+          <input type="range" id="mic" min="0" max="100" step="1" value="50" aria-label="Empfindlichkeit Mikrofon">
+        </div>
         <div id="musicStrip"></div>
         <div id="musicRgb"></div>
-        <h2 class="mt">Empfindlichkeit <span class="val" id="micVal">50</span></h2>
-        <input type="range" id="mic" min="0" max="100" step="1" value="50">
-        <p class="hint">Zurück zu normalem Licht: einfach Farbe oder Effekt wählen.</p>
       </div>
     </div>
   </section>
 
   <!-- ============ SZENEN ============ -->
   <section id="tab-szenen" class="tab" hidden>
-    <div class="card">
-      <h2>Szenen <span class="tag ok">OK</span>
-        <button id="btnSceneFav" class="btn small" style="margin-left:auto">☆ Merken</button></h2>
-      <div class="tiles" id="sceneTiles"></div>
-      <p class="hint">Szenen laufen auf der Lichtleiste. Die Kachelfarben sind nur Symbolbilder.</p>
+    <div class="headrow"><h1 class="page">Szenen</h1>
+      <button id="btnSceneFav" class="btn small"><svg class="i"><use href="#i-star"/></svg>Merken</button></div>
+    <div class="grid3" id="sceneTiles"></div>
+  </section>
+
+  <!-- ============ STARTANIMATION ============ -->
+  <section id="tab-start" class="tab" hidden>
+    <h1 class="page">Startanimation</h1>
+    <div class="card hero">
+      <div class="car" id="carBoot"></div>
+      <div class="pw">
+        <button id="btnBootOn" class="btn">An</button>
+        <button id="btnBootOff" class="btn">Aus</button>
+      </div>
     </div>
+
+    <div class="card prev">
+      <div class="stage"><canvas id="bootMain"></canvas></div>
+      <div class="ends"><span>Vorne</span><span>Hinten</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Farbe</h2>
+      <div class="grid2" id="flowTiles">
+        <button class="ctile" id="flowRain"><i class="rb"></i>Regenbogen</button>
+        <label class="ctile" id="flowOwn"><i></i>Eigene Farbe<input type="color" id="flowColor" value="#ffffff"></label>
+      </div>
+      <div class="sl" id="flowBriWrap">
+        <div><svg class="i"><use href="#i-sun"/></svg>Helligkeit <span class="tag">UNGETESTET</span><span class="val" id="flowBriVal">100</span></div>
+        <input type="range" id="flowBri" min="1" max="100" step="1" value="100" aria-label="Helligkeit Startfarbe">
+      </div>
+    </div>
+
+    <div class="card" id="bootPairs"></div>
+
+    <div class="card" id="reflowWrap">
+      <h2>Farbe beim Zurücklaufen</h2>
+      <div class="grid2" id="reflowTiles">
+        <button class="ctile" id="reflowRain"><i class="rb"></i>Regenbogen</button>
+        <label class="ctile" id="reflowOwn"><i></i>Eigene Farbe<input type="color" id="reflowColor" value="#ffffff"></label>
+      </div>
+      <div class="sl" id="reflowBriWrap">
+        <div><svg class="i"><use href="#i-sun"/></svg>Helligkeit <span class="tag">UNGETESTET</span><span class="val" id="reflowBriVal">100</span></div>
+        <input type="range" id="reflowBri" min="1" max="100" step="1" value="100" aria-label="Helligkeit Rückfluss">
+      </div>
+    </div>
+
+    <div class="savebar"><button id="btnBootSend" class="btn primary">Im Auto speichern</button></div>
   </section>
 
   <!-- ============ MEHR ============ -->
   <section id="tab-mehr" class="tab" hidden>
     <div class="card">
-      <h2>Verbindung</h2>
-      <p class="hint" id="connInfo" style="margin:0 0 10px">Nicht verbunden</p>
+      <div class="status" id="connStatus"><svg class="i"><use href="#i-bt"/></svg><span id="connInfo">Nicht verbunden</span></div>
       <div class="row">
         <button id="btnSearch" class="btn primary">Gerät suchen</button>
         <button id="btnDisconnect" class="btn">Trennen</button>
       </div>
-      <label class="check mt"><input type="checkbox" id="optAll"> alle Geräte anzeigen</label>
-      <label class="check"><input type="checkbox" id="optReplay"> nach Neu-Verbinden letzten Zustand senden</label>
-      <label class="check" id="optAutoWrap" hidden><input type="checkbox" id="optAuto"> automatisch verbinden (beim Öffnen der App und nach Abbruch)</label>
+      <label class="check mt"><span>Alle Geräte anzeigen</span><input type="checkbox" id="optAll"></label>
+      <label class="check"><span>Nach Neu-Verbinden letztes Licht wieder einschalten</span><input type="checkbox" id="optReplay"></label>
+      <label class="check" id="optAutoWrap" hidden><span>Automatisch verbinden</span><input type="checkbox" id="optAuto"></label>
     </div>
 
-    <div class="card">
-      <h2>Mein Auto</h2>
-      <div class="hero">
-        <div class="car" id="carMehr"></div>
-        <div style="flex:1">
-          <p class="hint" id="cfgText" style="margin:0 0 10px"></p>
-          <button id="btnSetup" class="btn" style="width:100%">Einrichtung ändern</button>
+    <div class="card hero">
+      <div class="car" id="carMehr" style="width:72px"></div>
+      <div style="flex:1;min-width:0">
+        <h2 style="margin-bottom:4px">Mein Auto</h2>
+        <p class="txt" id="cfgText"></p>
+        <button id="btnSetup" class="btn" style="width:100%">Einrichtung ändern</button>
+      </div>
+    </div>
+
+    <details class="card" id="wiringCard">
+      <summary><svg class="i"><use href="#i-led"/></svg>Leisten einstellen</summary>
+      <div class="in">
+        <div id="ledCountWrap">
+          <h2 class="sub">LED-Anzahl</h2>
+          <div class="numrow"><label for="ledHost">Lichtleiste vorne</label><input type="number" id="ledHost" min="15" max="255" step="1" inputmode="numeric" placeholder="z. B. 80"></div>
+          <div id="ledSlaves"></div>
+          <button id="btnLedSend" class="btn primary" style="width:100%">LED-Anzahl senden</button>
+          <p class="lastsent" id="ledLast"></p>
         </div>
-      </div>
-    </div>
 
-    <div class="card">
-      <h2 id="installTitle">Als App nutzen</h2>
-      <div id="installBox"></div>
-    </div>
+        <div id="orderStripWrap">
+          <h2 class="sub" style="margin-top:26px">Farben der Leiste prüfen</h2>
+          <button id="btnTestStrip" class="btn" style="width:100%">Rot testen</button>
+          <h2 class="sub">Nicht rot? Umstellen <span class="tag">UNGETESTET</span></h2>
+          <div class="chips order" id="orderStrip"></div>
+          <p class="lastsent" id="orderStripLast"></p>
+        </div>
 
-    <div class="card" id="wiringCard">
-      <h2>Leisten einstellen</h2>
-      <p class="hint" style="margin-top:0">Nur ändern, wenn etwas falsch aussieht. Wird dauerhaft im Controller gespeichert, die App kann die alten Werte nicht auslesen.</p>
-
-      <div id="ledCountWrap">
-        <h2 class="mt" style="margin-top:14px">LED-Anzahl</h2>
-        <p class="hint" style="margin-top:0">Leiste gekürzt? Dann hier die echte Anzahl eintragen. Ist sie zu hoch, dauert die Startanimation länger und die Mitte beim Spiegeln sitzt falsch. Der Controller startet danach neu.</p>
-        <div class="numrow"><label for="ledHost">Lichtleiste vorne</label><input type="number" id="ledHost" min="15" max="255" step="1" inputmode="numeric" placeholder="z. B. 80"></div>
-        <div id="ledSlaves"></div>
-        <div class="row mt"><button id="btnLedSend" class="btn primary">LED-Anzahl senden</button></div>
-        <p class="lastsent" id="ledLast"></p>
-      </div>
-
-      <div id="orderStripWrap">
-        <h2 class="mt" style="margin-top:18px">Farbreihenfolge Lichtleiste <span class="tag">UNGETESTET</span></h2>
-        <p class="hint" style="margin-top:0">Erst „Rot testen“. Leuchtet es nicht rot, eine andere Reihenfolge senden und nochmal testen.</p>
-        <div class="row"><button id="btnTestStrip" class="btn">Rot testen</button></div>
-        <div class="chips order mt" id="orderStrip"></div>
-        <p class="lastsent" id="orderStripLast"></p>
-      </div>
-
-      <div id="orderRgbWrap">
-        <h2 class="mt" style="margin-top:18px">Farbreihenfolge einfarbig <span class="tag">UNGETESTET</span></h2>
-        <p class="hint" style="margin-top:0">Für Fußraum und Türtaschen. Erst „Rot testen“, dann wie oben.</p>
-        <div class="row"><button id="btnTestRgb" class="btn">Rot testen</button></div>
-        <div class="chips order mt" id="orderRgb"></div>
-        <p class="lastsent" id="orderRgbLast"></p>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Startanimation</h2>
-      <div class="row">
-        <button id="btnBootOn" class="btn">An</button>
-        <button id="btnBootOff" class="btn">Aus</button>
-      </div>
-      <p class="hint">Bei „Aus“ geht beim Einschalten der Zündung direkt dein eingestelltes Licht an. Der Controller startet nach dem Umschalten neu. Den aktuellen Wert kann die App nicht auslesen.</p>
-
-      <h2 class="mt" style="margin-top:18px">Startfarbe</h2>
-      <div class="chips" id="flowMode"></div>
-      <div class="colorpick" id="flowPickWrap"><input type="color" id="flowColor" value="#ffffff"><span>Startet in dieser Farbe, dann Wechsel zur gewählten Farbe</span></div>
-      <div class="chips mt" id="flowTake"></div>
-      <div id="flowBriWrap">
-        <h2 class="mt" style="margin-top:14px">Helligkeit Startfarbe <span class="val" id="flowBriVal">100</span></h2>
-        <input type="range" id="flowBri" min="1" max="100" step="1" value="100">
-      </div>
-      <p class="hint">Die Helligkeit wird in die Farbe eingerechnet, damit die Animation nicht heller ist als dein normales Licht. Beim Regenbogen geht das nicht. <span class="tag">UNGETESTET</span></p>
-
-      <h2 class="mt" style="margin-top:18px">Laufrichtung</h2>
-      <div class="chips" id="dirMode"></div>
-      <div id="dirSlavesWrap">
-        <p class="hint">Türleisten <span class="tag">UNGETESTET</span></p>
-        <div class="chips" id="dirSlavesMode"></div>
-      </div>
-
-      <h2 class="mt" style="margin-top:18px">Verlauf</h2>
-      <div class="chips" id="symMode"></div>
-      <p class="hint">Gilt auch für alle Laufeffekte, nicht nur für die Startanimation. „Gespiegelt“ heißt: gespiegelt an der Mitte jeder Leiste.</p>
-      <label class="check"><input type="checkbox" id="bdReflow"> Rückfluss (läuft danach wieder zurück)</label>
-      <label class="check"><input type="checkbox" id="bdClassic"> Klassik-Modus (weißer Punkt, dann Regenbogen)</label>
-
-      <div id="reflowWrap">
-        <h2 class="mt" style="margin-top:14px">Farbe Rückfluss</h2>
-        <div class="chips" id="reflowMode"></div>
-        <div class="colorpick" id="reflowPickWrap"><input type="color" id="reflowColor" value="#ffffff"><span>Farbe des Rückflusses</span></div>
-        <div class="chips mt" id="reflowTake"></div>
-        <div id="reflowBriWrap">
-        <h2 class="mt" style="margin-top:14px">Helligkeit Rückfluss <span class="val" id="reflowBriVal">100</span></h2>
-        <input type="range" id="reflowBri" min="1" max="100" step="1" value="100">
-      </div>
-      </div>
-
-      <div class="bootcar"><div class="car" id="carBoot"></div>
-        <p class="hint"><span id="bootHint"></span></p></div>
-      <div class="row mt"><button id="btnBootSend" class="btn primary">An Controller senden</button></div>
-      <p class="hint">Blinken die LEDs nach dem Senden kurz, ist es gespeichert. Zu sehen beim nächsten Einschalten der Zündung.</p>
-    </div>
-
-    <details class="card" id="dbg">
-      <summary>Debug</summary>
-      <label class="check"><input type="checkbox" id="optIds"> Effekt-Nummern (ID) in den Listen anzeigen</label>
-      <input type="text" id="hexIn" class="mono" placeholder="7E 07 05 03 FF 00 00 10 EF" autocomplete="off" autocapitalize="characters" spellcheck="false">
-      <div class="row mt"><button id="btnHex" class="btn primary">Hex senden</button></div>
-      <div class="chips small mt" id="hexChips"></div>
-      <div id="log"></div>
-      <div class="row mt">
-        <button id="btnLogCopy" class="btn small">Log kopieren</button>
-        <button id="btnLogClear" class="btn small">Log leeren</button>
+        <div id="orderRgbWrap">
+          <h2 class="sub" style="margin-top:26px" id="orderRgbTitle">Farben einfarbig prüfen</h2>
+          <button id="btnTestRgb" class="btn" style="width:100%">Rot testen</button>
+          <h2 class="sub">Nicht rot? Umstellen <span class="tag">UNGETESTET</span></h2>
+          <div class="chips order" id="orderRgb"></div>
+          <p class="lastsent" id="orderRgbLast"></p>
+        </div>
       </div>
     </details>
 
-    <p class="hint" style="text-align:center"><span id="ver"></span><span id="testLink"> · <a href="test.html" style="color:var(--muted)">alte Testseite</a></span></p>
+    <details class="card">
+      <summary><svg class="i"><use href="#i-phone"/></svg><span id="installTitle">Als App nutzen</span></summary>
+      <div class="in" id="installBox"></div>
+    </details>
+
+    <details class="card" id="dbg">
+      <summary><svg class="i"><use href="#i-bug"/></svg>Debug</summary>
+      <div class="in">
+        <label class="check"><span>Effekt-Nummern in den Listen anzeigen</span><input type="checkbox" id="optIds"></label>
+        <input type="text" id="hexIn" class="mono" placeholder="7E 07 05 03 FF 00 00 10 EF" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Eigener Hex-Befehl">
+        <div class="row mt"><button id="btnHex" class="btn primary">Hex senden</button></div>
+        <div class="chips small mt" id="hexChips"></div>
+        <div id="log"></div>
+        <div class="row mt">
+          <button id="btnLogCopy" class="btn small">Log kopieren</button>
+          <button id="btnLogClear" class="btn small">Log leeren</button>
+        </div>
+      </div>
+    </details>
+
+    <p class="foot"><span id="ver"></span><span id="testLink"> · <a href="test.html" style="color:var(--muted)">alte Testseite</a></span></p>
   </section>
 </main>
 
 <nav class="tabs" id="tabs">
-  <button data-tab="licht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Licht</button>
-  <button data-tab="fx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c2.5-5 5-5 7.5 0s5 5 7.5 0 3.5-3.3 5-1"/><path d="M2 18c2.5-3 5-3 7.5 0s5 3 7.5 0"/><path d="M18 3l.8 1.8L21 5.5l-1.8.8L18 8l-.8-1.7L15.5 5.5l1.7-.7z"/></svg>Effekte</button>
-  <button data-tab="szenen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Szenen</button>
-  <button data-tab="mehr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Mehr</button>
+  <b id="navLed"></b>
+  <button data-tab="licht"><svg class="i"><use href="#i-bulb"/></svg>Licht</button>
+  <button data-tab="fx"><svg class="i"><use href="#i-wave"/></svg>Effekte</button>
+  <button data-tab="szenen"><svg class="i"><use href="#i-grid"/></svg>Szenen</button>
+  <button data-tab="start"><svg class="i"><use href="#i-start"/></svg>Start</button>
+  <button data-tab="mehr"><svg class="i"><use href="#i-more"/></svg>Mehr</button>
 </nav>
 
 <!-- Einrichtung (erster Start) -->
 <div id="setup" hidden>
   <div class="in">
     <h1>Was ist verbaut?</h1>
-    <p class="lead">Tipp an, was in deinem Auto steckt. Die App zeigt danach nur passende Knöpfe. Später änderbar unter „Mehr“.</p>
     <div class="car" id="carSetup"></div>
     <div id="setupOpts"></div>
     <button id="btnSetupDone" class="btn primary" style="width:100%;margin-top:6px">Fertig</button>
@@ -561,7 +679,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 1.9.7 (01.01.2027)';
+const APP_VERSION = 'Ambi 2.0.0 (01.01.2027)';
 
 /* =====================================================================
    PROTOKOLL
@@ -943,6 +1061,8 @@ const Fx = (() => {
       case 'static': return cols[0];
       case 'breathe': { const b = 0.5 - 0.5 * Math.cos(TAU * t * 0.5); return mul(pick(cols, Math.floor(t * 0.5)), 0.05 + 0.95 * b); }
       case 'flash': { const s = t * 3; return fr(s) < 0.4 ? pick(cols, Math.floor(s)) : BLACK; }
+      // Musik: schlägt im Takt von der Mitte nach außen (nur Symbol, kein echtes Mikro)
+      case 'beat': { const l = 0.25 + 0.75 * Math.abs(Math.sin(t * 3.1) * 0.6 + Math.sin(t * 7.3) * 0.4); return e < l ? hue(0.55 + e * 0.45 + t * 0.05) : BLACK; }
       default: return cols[0];
     }
   }
@@ -963,7 +1083,7 @@ const Fx = (() => {
 const Preview = {
   minis: new Map(),     // canvas -> spec
   visible: new Set(),
-  main: null,           // { canvas, spec }
+  mains: {},            // große Vorschauen: fx, boot → { canvas, spec }
   t: 0, last: 0, factor: 1,
   io: null,
 
@@ -987,7 +1107,8 @@ const Preview = {
   setSpeed(v) { this.factor = 0.15 + (v / 85) * 0.85; },   // 85 = normales Tempo
 
   attach(canvas, spec) {
-    canvas.width = 184; canvas.height = 24;
+    if (spec.orb) canvas.width = canvas.height = 64;
+    else { canvas.width = 184; canvas.height = 24; }
     this.minis.set(canvas, spec);
     if (this.io) this.io.observe(canvas); else this.visible.add(canvas);
   },
@@ -1011,7 +1132,8 @@ const Preview = {
       if (!spec) continue;
       const ctx = c.getContext('2d');
       const n = 16, w = c.width, h = c.height, gw = w / n;
-      const px = Fx.render({ type: spec.type, cols: spec.cols, rev: this.specRev(spec), uniform: spec.uniform }, this.t, n);
+      if (spec.orb) { this.drawOrb(ctx, this.pixels(spec, 1)[0], w); continue; }
+      const px = this.pixels(spec, n);
       ctx.clearRect(0, 0, w, h);
       for (let i = 0; i < n; i++) {
         const p = px[i];
@@ -1019,15 +1141,38 @@ const Preview = {
         ctx.fillRect(i * gw + 1, 0, gw - 2, h);
       }
     }
-    const m = this.main;
+    for (const k in this.mains) this.drawMain(this.mains[k]);
+    Aura.draw(this.t);
+  },
+
+  // n LED-Farben für eine Vorschau (Effekt oder Startanimation)
+  pixels(spec, n) {
+    if (spec.boot) {
+      const now = performance.now() / 1000, cfg = Object.assign({}, bootCfg, spec.boot);
+      return Array.from({ length: n }, (_, i) => bootPx(now, i / (n - 1), cfg));
+    }
+    const px = Fx.render({ type: spec.type, cols: spec.cols, rev: this.specRev(spec), uniform: spec.uniform }, this.t, n);
+    return spec.dim ? px.map(p => p.map(v => v * spec.dim)) : px;
+  },
+
+  // Leuchtpunkt für einfarbige LEDs (Fußraum)
+  drawOrb(ctx, p, w) {
+    const c = `${p[0] | 0},${p[1] | 0},${p[2] | 0}`, r = w / 2, g = ctx.createRadialGradient(r, r, 0, r, r, r);
+    g.addColorStop(0, `rgba(${c},1)`); g.addColorStop(0.42, `rgba(${c},.95)`); g.addColorStop(0.58, `rgba(${c},.4)`); g.addColorStop(1, `rgba(${c},0)`);
+    ctx.clearRect(0, 0, w, w);
+    ctx.fillStyle = '#262d39'; ctx.beginPath(); ctx.arc(r, r, r * 0.5, 0, 7); ctx.fill();
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, w);
+  },
+
+  drawMain(m) {
     if (m && m.spec && m.canvas.offsetParent !== null) {
       const c = m.canvas, dpr = Math.min(2, window.devicePixelRatio || 1);
       const W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
       if (!W) return;
       if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
       const ctx = c.getContext('2d');
-      const n = 36, gw = W / n, r = Math.min(gw * 0.34, H * 0.2);
-      const px = Fx.render({ type: m.spec.type, cols: m.spec.cols, rev: this.specRev(m.spec), uniform: m.spec.uniform }, this.t, n);
+      const n = 32, gw = W / n, r = Math.min(gw * 0.38, H * 0.2);
+      const px = this.pixels(m.spec, n);
       ctx.clearRect(0, 0, W, H);
       for (let i = 0; i < n; i++) {
         const p = px[i], lum = p[0] + p[1] + p[2];
@@ -1041,6 +1186,36 @@ const Preview = {
       }
       ctx.shadowBlur = 0;
     }
+  }
+};
+
+
+// Lichtschein hinter der Oberfläche: zeigt die Farbe, die gerade leuchten sollte
+const Aura = {
+  cur: [[30, 50, 110], [30, 50, 110]], last: 0, sent: '',
+  target(a, t, strip) {
+    if (!a) return [40, 60, 130];
+    if (a.t === 'color') return hexToRgb(a.hex);
+    const sp = favSpec(a);
+    if (!sp) return [40, 60, 130];
+    const c = [0.15, 0.5, 0.85].map(x => Fx.at(sp, t, strip ? x : 0.5));
+    return [0, 1, 2].map(i => Math.max(c[0][i], c[1][i], c[2][i]));
+  },
+  draw(t) {
+    const now = performance.now();
+    if (!config || now - this.last < 120) return;
+    this.last = now;
+    const L = state.last, s = config.strip ? L.strip : null, z = ZBITS.map(b => cfgMask() & b && L.z[b]).find(Boolean);
+    const want = [this.target(s || z, t, !!s), this.target(z || s, t, !z)];
+    this.cur = this.cur.map((c, i) => c.map((v, k) => v + (want[i][k] - v) * 0.16));
+    const str = this.cur.map(c => c.map(v => Math.round(v / 3) * 3).join(','));
+    if (str.join() === this.sent) return;
+    this.sent = str.join();
+    const el2 = $('aura').children;
+    el2[0].style.setProperty('--c', str[0]); el2[1].style.setProperty('--c', str[1]);
+    // Für Symbole und Lichtpunkt aufhellen, damit auch Dunkelblau und Schwarz sichtbar bleiben
+    const c = this.cur[0], mx = Math.max(...c, 1), base = c.map(v => v / mx * 255), k = mx < 25 ? 1 : 0.34;
+    document.documentElement.style.setProperty('--live', base.map(v => Math.round(v + ((k === 1 ? 150 : 255) - v) * k)).join(','));
   }
 };
 
@@ -1063,6 +1238,16 @@ function withTimeout(promise, ms, what) {
 }
 function hexToRgb(hex) { const n = parseInt(String(hex).slice(1), 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function rgbToHex(r, g, b) { return '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); }
+function icon(name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  s.setAttribute('class', 'i'); u.setAttribute('href', '#i-' + name); s.appendChild(u);
+  return s;
+}
+// Regler setzen: Wert, gefüllter Teil der Schiene, Zahl daneben
+function fillRange(r) { r.style.setProperty('--p', (r.value - r.min) / (r.max - r.min) * 100 + '%'); }
+function setRange(id, v, text) { $(id).value = v; fillRange($(id)); $(id + 'Val').textContent = text === undefined ? v : text; }
+// Stern kurz aufblitzen lassen
+function pop(btn) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); setTimeout(() => btn.classList.remove('pop'), 900); }
 function buzz() { try { if (navigator.vibrate) navigator.vibrate(8); } catch (_) {} }
 
 // localStorage, alle Zugriffe abgesichert
@@ -1772,6 +1957,7 @@ function run(a) {
   }
   Store.set('last', state.last);
   renderCars();
+  refreshSel();
 }
 
 // Nach dem Neu-Verbinden: letzten Zustand je Leiste/Zone wieder senden
@@ -1805,8 +1991,7 @@ function refreshStrip() {
 function setBrightness(v, stripOnly) {
   state.bri = v;
   Store.set('brightness', v);
-  $('bri').value = v; $('briVal').textContent = v;
-  $('bri2').value = v; $('bri2Val').textContent = v;
+  setRange('bri', v); setRange('bri2', v);
   const strip = config.strip && (stripOnly || state.sel.strip);
   const mask = stripOnly ? 0 : state.sel.mask & cfgMask();
   if (strip) state.briOf.strip = v;
@@ -1888,7 +2073,7 @@ const CarFx = {
       const sp = spec.boot ? null : { type: spec.type, cols: spec.cols, rev: rev(spec), uniform: spec.uniform || !strip };
       const now = performance.now() / 1000;
       for (const k of kids) {
-        const c = spec.boot ? bootPx(now, Number(config && config.doors ? k.dataset.g : k.dataset.x)) : Fx.at(sp, t, strip ? Number(k.dataset.x) : 0.5);
+        const c = spec.boot ? bootPx(now, Number(config && config.doors ? k.dataset.g : k.dataset.x), bootCfg) : Fx.at(sp, t, strip ? Number(k.dataset.x) : 0.5);
         const lum = c[0] + c[1] + c[2];
         k.style[prop] = lum < 12 ? '#2a2f38' : `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
       }
@@ -1898,22 +2083,22 @@ const CarFx = {
 
 // Vorschau der Startanimation, Ablauf nach Test vom 29.12.2026 (Zeiten geschätzt).
 // g = Stelle von vorne (0) nach hinten (1). Ohne Rückfluss blendet sie zur gewählten Farbe über.
-function bootPx(now, g) {
+function bootPx(now, g, cfg) {
   const T = 5, t = now % T, F = 1.5, soft = 0.08;
   const cl = v => Math.max(0, Math.min(1, v));
   const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   const edge = (from, pos) => cl(((t - from) / F * (1 + soft) - pos) / soft);
-  let p = bootCfg.host ? 1 - g : g;                      // 0 = hier fängt es an
-  if (bootCfg.sym) p = Math.abs(2 * p - 1);              // gespiegelt, am Auto wie hier (01.01.2027)
+  let p = cfg.host ? 1 - g : g;                      // 0 = hier fängt es an
+  if (cfg.sym) p = Math.abs(2 * p - 1);              // gespiegelt, am Auto wie hier (01.01.2027)
   const end = hexToRgb(state.color || '#ffffff'), rainbow = Fx.hue(p * 0.85);
   const fade = cl((T - t) / 0.4);
-  if (bootCfg.classic) {
+  if (cfg.classic) {
     const dot = t < F ? cl(1 - Math.abs(t / F - p) / 0.09) : 0;
     return mix(rainbow.map(v => v * edge(F, p)), [255, 255, 255], dot).map(v => v * fade);
   }
-  let c = (bootCfg.flowRainbow ? rainbow : hexToRgb(bootCfg.flowHex)).map(v => v * edge(0, p));
-  if (bootCfg.reflow) c = mix(c, bootCfg.reflowRainbow ? rainbow : hexToRgb(bootCfg.reflowHex), edge(F, 1 - p));
-  c = mix(c, end, cl((t - (bootCfg.reflow ? 2 * F : F) - 0.4) / 0.4));
+  let c = (cfg.flowRainbow ? rainbow : hexToRgb(cfg.flowHex)).map(v => v * edge(0, p));
+  if (cfg.reflow) c = mix(c, cfg.reflowRainbow ? rainbow : hexToRgb(cfg.reflowHex), edge(F, 1 - p));
+  c = mix(c, end, cl((t - (cfg.reflow ? 2 * F : F) - 0.4) / 0.4));
   return c.map(v => v * fade);
 }
 
@@ -1945,6 +2130,7 @@ function renderCars() {
   if (!config) return;
   paintCar($('carMain'), 'live');
   paintCar($('carMehr'), 'live');
+  for (const id of ['carMain', 'carMehr', 'aura']) $(id).classList.toggle('off', lightOff);
 }
 
 
@@ -1964,6 +2150,7 @@ function renderConn() {
   $('connInfo').textContent = BLE.isConnected()
     ? 'Verbunden mit ' + (BLE.device.name || 'Gerät')
     : BLE.device ? 'Getrennt · ' + (BLE.device.name || 'Gerät') : 'Nicht verbunden';
+  $('connStatus').classList.toggle('ok', BLE.isConnected());
   $('btnDisconnect').disabled = BLE.busy || !BLE.isConnected();
   $('btnSearch').disabled = BLE.busy || !BLE.supported();
 }
@@ -2052,8 +2239,17 @@ function showTab(t) {
     b.hidden = !tabAvailable(b.dataset.tab);
     b.classList.toggle('on', b.dataset.tab === t);
   }
+  moveNavLed();
   if (t === 'licht') Wheel.draw();
+  if (t === 'fx') syncPreview();
+  if (t === 'start') renderBootCfg();
   window.scrollTo(0, 0);
+}
+
+
+function moveNavLed() {
+  const b = document.querySelector('#tabs button.on');
+  if (b && b.offsetWidth) $('navLed').style.transform = `translateX(${b.offsetLeft + b.offsetWidth / 2 - 20}px)`;
 }
 
 
@@ -2079,6 +2275,9 @@ function renderZones() {
     onTapOrHold(b, () => {
       state.sel = k === 'strip' ? { strip: true, mask: 0 } : { strip: false, mask: k };
       saveSel();
+      // Kombinieren geht nur mit langem Druck: die ersten drei Male kurz dazusagen
+      const n = Store.get('holdHint', 0);
+      if (parts.length > 2 && n < 3) { Store.set('holdHint', n + 1); toast('Gedrückt halten = Zonen kombinieren'); }
     }, () => {
       const base = isAllSel() ? { strip: false, mask: 0 } : state.sel;
       state.sel = k === 'strip' ? { strip: !base.strip, mask: base.mask } : { strip: base.strip, mask: base.mask ^ k };
@@ -2088,10 +2287,10 @@ function renderZones() {
     });
     box.appendChild(b);
   }
-  $('zoneHint').hidden = parts.length < 3;
   renderCurLine();
   renderBriHint();
   $('rgbTarget').textContent = maskNames(rgbTarget()) || '–';
+  $('rgbTargetBtn').hidden = ZGROUPS.filter(g => cfgMask() & g).length < 2;
 }
 function saveSel() { Store.set('sel2', state.sel); renderZones(); }
 
@@ -2116,17 +2315,15 @@ function onTapOrHold(btn, onTap, onHold) {
 }
 
 function renderCurLine() {
-  $('curDot').style.background = state.color;
-  $('curDot').style.boxShadow = '0 0 10px ' + state.color;
-  $('curText').textContent = state.color.toUpperCase() + ' → ' + selText({ strip: state.sel.strip && config.strip, mask: state.sel.mask & cfgMask() });
+  $('wheelWrap').style.setProperty('--pick', state.color);
   for (const s of document.querySelectorAll('.swatch')) s.classList.toggle('on', s.dataset.hex === state.color.toLowerCase());
 }
 
+// Die Helligkeit der einfarbigen LEDs ist am Auto noch nicht bestätigt
 function renderBriHint() {
-  const p = [];
-  if (config.strip && state.sel.strip) p.push(nameOf('strip') + ' ✔ getestet');
-  if (state.sel.mask & cfgMask()) p.push(maskNames(state.sel.mask & cfgMask()) + ': UNGETESTET');
-  $('briHint').textContent = p.length ? 'Gilt für: ' + p.join(' · ') : '';
+  const m = state.sel.mask & cfgMask();
+  $('briTag').hidden = !m;
+  $('briTag').textContent = m ? maskNames(m) + ' UNGETESTET' : '';
 }
 
 function pickColor(hex, fromWheel) {
@@ -2241,16 +2438,19 @@ function renderFavs() {
   box.textContent = '';
   box.classList.toggle('editing', state.editFavs);
   $('btnFavEdit').textContent = state.editFavs ? 'Fertig' : 'Bearbeiten';
-  $('btnFavEdit').hidden = !state.favs.length && !state.editFavs;
-  if (!state.favs.length) {
-    box.appendChild(el('p', 'empty', 'Noch keine Favoriten. Tippe auf „☆ Merken“ bei Farbe, Effekt oder Szene.'));
-    return;
-  }
+  $('favCard').hidden = !state.favs.length;
+  if (!state.favs.length) { state.editFavs = false; return; }
+  // Die ersten acht sind immer da, der Rest auf Tipp (beim Bearbeiten alle)
+  const MAX = 8, all = state.allFavs || state.editFavs;
+  $('btnFavAll').hidden = state.favs.length <= MAX || state.editFavs;
+  $('btnFavAll').textContent = state.allFavs ? 'Weniger anzeigen' : 'Alle ' + state.favs.length + ' anzeigen';
   state.favs.forEach((f, i) => {
+    if (!all && i >= MAX) return;
     const b = el('button', 'fav');
     if (f.t === 'color') {
       b.style.background = f.hex;
-      b.appendChild(el('span', '', selText({ strip: f.strip && config.strip, mask: (f.mask || 0) & cfgMask() })));
+      const t = { strip: f.strip && config.strip, mask: (f.mask || 0) & cfgMask() };
+      b.appendChild(el('span', '', t.strip === config.strip && t.mask === cfgMask() ? 'Alle' : selText(t)));
     } else if (f.t === 'scene') {
       const s = SCENE_BY_ID[f.id];
       if (s) b.style.background = `linear-gradient(135deg, ${s[3]}, ${s[4]})`;
@@ -2279,6 +2479,9 @@ function favSpec(f) {
   if (f.t === 'fx') { const x = FX_BY_ID[f.id]; return x ? { type: x.e.type, cols: x.e.cols, rev: x.dir === 1 } : null; }
   if (f.t === 'bunt') { const x = BUNT_BY_ID[f.id]; return x ? { type: x.type, cols: x.cols, uniform: true } : null; }
   if (f.t === 'kombi') { const x = FX_BY_ID[KOMBIS[f.i][2]]; return x ? { type: x.e.type, cols: x.e.cols, rev: x.dir === 1 } : null; }
+  if (f.t === 'scene' && SCENE_BY_ID[f.id]) return { type: 'water', cols: [hexToRgb(SCENE_BY_ID[f.id][3]), hexToRgb(SCENE_BY_ID[f.id][4])] };
+  if (f.t === 'music') return { type: 'beat', cols: [] };
+  if (f.t === 'bmusic') return { type: 'beat', cols: [], uniform: true };
   return { type: 'iris', cols: palCols('*') };
 }
 function applyFav(f) {
@@ -2320,29 +2523,57 @@ function showSeg(s) {
     b.classList.toggle('on', b.dataset.seg === s);
   }
   for (const k of ['leiste', 'kombi', 'rgb', 'musik']) $('seg-' + k).hidden = k !== s;
+  syncPreview();
 }
 
-function setPreview(spec, name, meta, action) {
-  Preview.main = { canvas: $('fxMain'), spec };
-  $('pvName').textContent = name;
-  $('pvMeta').textContent = meta + (spec.entry && spec.entry.seen ? '' : ' · Vorschau geschätzt');
-  state.cur = action;
+const FX_IDLE = { type: 'iris', cols: [], dim: 0.35 };
+function setPreview(spec, name, action) {
+  Preview.mains.fx = { canvas: $('fxMain'), spec: spec || FX_IDLE };
+  $('pvInfo').classList.toggle('idle', !spec);
+  $('pvName').textContent = name || 'Effekt antippen für Vorschau';
+  state.cur = action || null;
 }
 
-function fxRow(name, sub, spec, onTap) {
-  const b = el('button', 'fxrow');
-  const c = el('canvas');
-  const nm = el('div', 'nm');
-  nm.appendChild(el('b', '', name));
-  nm.appendChild(el('small', '', sub));
-  b.append(c, nm);
-  Preview.attach(c, spec);
-  b.onclick = () => { buzz(); onTap(b); };
+// Große Vorschau passend zum Bereich: zeigt, was zuletzt gewählt wurde, sonst den Hinweis
+function syncPreview() {
+  if (!config) return;
+  const s = state.last.strip, zs = ZBITS.filter(b => rgbTarget() & b).map(b => state.last.z[b]).filter(Boolean);
+  const z = t => zs.find(a => a.t === t);
+  let a = null;
+  if (state.seg === 'leiste') a = s && s.t === 'fx' ? s : null;
+  else if (state.seg === 'kombi') a = z('kombi');
+  else if (state.seg === 'rgb') a = z('bunt') ? { t: 'bunt', id: z('bunt').id, mask: rgbTarget() } : null;
+  else a = s && s.t === 'music' ? s : z('bmusic') ? { t: 'bmusic', id: z('bmusic').id, mask: rgbTarget() } : null;
+  if (a) showAction(a); else setPreview(null);
+  refreshSel();
+}
+function showAction(a) {
+  const x = a.t === 'fx' && FX_BY_ID[a.id];
+  setPreview(x ? { type: x.e.type, cols: x.e.cols, entry: x.e } : favSpec(a), favName(a) + (a.t === 'kombi' ? '' : idText(a.id)), a);
+}
+
+// Alles hervorheben, was gerade läuft. Jede Kachel trägt in data-key ihre Aktion.
+function refreshSel() {
+  const on = {}, L = state.last, s = L.strip;
+  for (const b of ZBITS) { const a = L.z[b]; if (a && cfgMask() & b) on[a.t + ':' + (a.t === 'kombi' ? a.i : a.id)] = 1; }
+  if (s && s.t === 'fx' && FX_BY_ID[s.id]) on[FX_BY_ID[s.id].e.key] = 1;
+  else if (s) on[s.t + ':' + s.id] = 1;
+  for (const k of document.querySelectorAll('[data-key]')) k.classList.toggle('sel', !!on[k.dataset.key]);
+}
+
+// Kachel mit laufender Vorschau. orb = zusätzlicher Leuchtpunkt für die einfarbigen LEDs
+function fxTile(key, name, id, spec, orb, onTap) {
+  const b = el('button', 'fx' + (spec ? '' : ' center'));
+  b.dataset.key = key;
+  const add = (box, cls, sp) => { const c = el('canvas', cls); box.appendChild(c); Preview.attach(c, sp); };
+  const box = spec && orb ? el('div', 'two') : b;
+  if (spec) add(box, '', spec);
+  if (orb) add(box, 'orb', Object.assign({ orb: true, uniform: true }, orb));
+  if (box !== b) b.appendChild(box);
+  b.appendChild(el('span', '', name));
+  if (id) b.appendChild(el('span', 'id', id));
+  b.onclick = () => { buzz(); onTap(); };
   return b;
-}
-function markSel(list, row) {
-  for (const r of list.querySelectorAll('.fxrow.sel')) r.classList.remove('sel');
-  if (row) row.classList.add('sel');
 }
 
 function renderFxCats() {
@@ -2358,31 +2589,36 @@ function renderFxCats() {
 // Effekt-Nummern (IDs) sind nur für die Fehlersuche, einschaltbar unter „Mehr → Debug“
 const showIds = () => !!settings.showIds;
 const idText = id => showIds() ? ' · ID ' + hex2(id) : '';
-function fxSub(e) {
-  const cat = FX_CATS.find(c => c[0] === e.cat);
-  return (cat ? cat[1] : '') + (showIds() ? ' · ID ' + e.ids.map(hex2).join(' / ') : '');
-}
+const idLine = ids => showIds() ? 'ID ' + ids.map(hex2).join(' / ') : '';
 
 function renderFxList() {
   const box = $('fxList');
   Preview.detachWithin(box);
   box.textContent = '';
-  const curId = state.last.strip && state.last.strip.t === 'fx' ? state.last.strip.id : null;
   for (const e of FX) {
     if (state.fxCat !== 'alle' && e.cat !== state.fxCat) continue;
-    const row = fxRow(e.name, fxSub(e), { type: e.type, cols: e.cols, entry: e }, r => {
-      const id = e.ids[e.ids.length > 1 ? state.fxDir : 0];
-      markSel(box, r);
-      setPreview({ type: e.type, cols: e.cols, entry: e }, e.name, 'Leiste' + idText(id), { t: 'fx', id });
-      run({ t: 'fx', id });
-    });
-    if (curId !== null && e.ids.indexOf(curId) >= 0) row.classList.add('sel');
-    box.appendChild(row);
+    box.appendChild(fxTile(e.key, e.name, idLine(e.ids), { type: e.type, cols: e.cols, entry: e }, null, () => {
+      const a = { t: 'fx', id: e.ids[e.ids.length > 1 ? state.fxDir : 0] };
+      showAction(a);
+      run(a);
+    }));
   }
+  refreshSel();
 }
 
 function renderDir() {
-  $('btnDir').textContent = state.fxDir ? 'Richtung ◀ rückwärts' : 'Richtung ▶ vorwärts';
+  $('btnDirFwd').classList.toggle('on', !state.fxDir);
+  $('btnDirBack').classList.toggle('on', !!state.fxDir);
+}
+function setDir(dir) {
+  buzz();
+  if (state.fxDir === dir) return;
+  state.fxDir = dir;
+  Store.set('fxDir', dir);
+  renderDir();
+  // Gewählten Laufeffekt gleich in der neuen Richtung senden
+  const x = state.cur && state.cur.t === 'fx' && FX_BY_ID[state.cur.id];
+  if (x && x.e.ids.length > 1) { const a = { t: 'fx', id: x.e.ids[dir] }; showAction(a); run(a); }
 }
 
 function renderKombis() {
@@ -2390,59 +2626,57 @@ function renderKombis() {
   Preview.detachWithin(box);
   box.textContent = '';
   KOMBIS.forEach((k, i) => {
-    const x = FX_BY_ID[k[2]];
-    const spec = { type: x.e.type, cols: x.e.cols, rev: x.dir === 1 };
-    // Fußraum (Zone 10) nur nennen, wenn verbaut
-    const foot = cfgMask() & 0x10 ? k[1].find(c => c[1] & 0x10) : null;
-    const sub = x.e.name + (foot && BUNT_BY_ID[foot[0]] ? ' + ' + BUNT_BY_ID[foot[0]].name : '') + idText(k[2]);
-    box.appendChild(fxRow(k[0], sub, spec, r => {
-      markSel(box, r);
-      setPreview(spec, k[0], 'Kombi #' + (i + 1), { t: 'kombi', i });
-      run({ t: 'kombi', i });
-    }));
+    const a = { t: 'kombi', i };
+    // Fußraum (Zone 10) nur zeigen, wenn verbaut
+    const foot = cfgMask() & 0x10 ? k[1].find(c => c[1] & 0x10) : null, m = foot && BUNT_BY_ID[foot[0]];
+    box.appendChild(fxTile('kombi:' + i, k[0], idLine([k[2]]), favSpec(a), m ? { type: m.type, cols: m.cols } : null, () => { showAction(a); run(a); }));
   });
 }
 
-const BUNT_TYPE = { static: 'Feste Farbe', breathe: 'Atmen', fade: 'Verlauf', flash: 'Blitz', jump: 'Sprung' };
 function renderBunt() {
   const box = $('buntList');
   Preview.detachWithin(box);
   box.textContent = '';
   for (const m of BUNT) {
-    const spec = { type: m.type, cols: m.cols, uniform: true };
-    box.appendChild(fxRow(m.name, BUNT_TYPE[m.type] + idText(m.id), spec, r => {
-      markSel(box, r);
-      const mask = rgbTarget();
-      setPreview(spec, m.name, maskNames(mask) + idText(m.id), { t: 'bunt', id: m.id, mask });
-      run({ t: 'bunt', id: m.id, mask });
+    box.appendChild(fxTile('bunt:' + m.id, m.name, idLine([m.id]), null, { type: m.type, cols: m.cols }, () => {
+      const a = { t: 'bunt', id: m.id, mask: rgbTarget() };
+      showAction(a);
+      run(a);
     }));
   }
 }
 
 function renderMusic() {
   const mk = (title, list, t) => {
-    const wrap = el('div', 'mt');
-    wrap.appendChild(el('h2', '', title));
-    const row = el('div', 'chips');
+    const wrap = el('div');
+    wrap.appendChild(el('h2', 'sub', title));
+    const grid = el('div', 'grid2');
     for (const [id, name] of list) {
-      const b = el('button', 'chip', name);
+      const b = el('button', 'modetile'), bars = el('span', 'bars');
+      b.dataset.key = t + ':' + id;
+      for (let i = 0; i < 7; i++) {
+        const bar = el('i');
+        bar.style.transform = `scaleY(${(0.25 + 0.7 * Math.abs(Math.sin(id * 1.7 + i * 1.3))).toFixed(2)})`;
+        bar.style.animationDelay = (-((id * 7 + i * 5) % 11) / 10) + 's';
+        bars.appendChild(bar);
+      }
+      b.append(bars, el('span', '', name));
       b.onclick = () => {
         buzz();
-        for (const c of row.querySelectorAll('.chip')) c.classList.remove('on');
-        b.classList.add('on');
         const a = t === 'music' ? { t, id } : { t, id, mask: rgbTarget() };
-        state.cur = a;
+        showAction(a);
         run(a);
+        if (!Store.get('musicHint', false)) { Store.set('musicHint', true); toast('Musik beenden: einfach Farbe oder Effekt wählen', 4000); }
       };
-      row.appendChild(b);
+      grid.appendChild(b);
     }
-    wrap.appendChild(row);
+    wrap.appendChild(grid);
     return wrap;
   };
   $('musicStrip').textContent = '';
   $('musicRgb').textContent = '';
   if (config.strip) $('musicStrip').appendChild(mk(nameOf('strip'), MUSIC_STRIP, 'music'));
-  if (cfgMask()) $('musicRgb').appendChild(mk('RGB-Zonen', MUSIC_RGB, 'bmusic'));
+  if (cfgMask()) $('musicRgb').appendChild(mk(maskNames(cfgMask()), MUSIC_RGB, 'bmusic'));
 }
 
 
@@ -2452,21 +2686,20 @@ function renderMusic() {
 function renderScenes() {
   const box = $('sceneTiles');
   box.textContent = '';
-  const cur = state.last.strip && state.last.strip.t === 'scene' ? state.last.strip.id : null;
   for (const [id, name, em, c1, c2] of SCENES) {
-    const b = el('button', 'tile' + (cur === id ? ' sel' : ''));
-    b.style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
+    const b = el('button', 'tile');
+    b.dataset.key = 'scene:' + id;
+    b.style.setProperty('--a', c1); b.style.setProperty('--b', c2);
     b.appendChild(el('span', 'em', em));
     b.appendChild(el('span', '', name));
     b.onclick = () => {
       buzz();
-      for (const t of box.querySelectorAll('.tile.sel')) t.classList.remove('sel');
-      b.classList.add('sel');
       state.curScene = id;
       run({ t: 'scene', id });
     };
     box.appendChild(b);
   }
+  refreshSel();
 }
 
 
@@ -2542,7 +2775,7 @@ function cfgSummary() {
   if (config.dash) p.push(nameOf('strip'));
   if (config.doors) p.push('Türleisten');
   for (const g of ZGROUPS) if (cfgMask() & g) p.push(nameOf(g));
-  return 'Verbaut: ' + p.join(', ');
+  return p.join(' + ');
 }
 
 
@@ -2580,7 +2813,7 @@ function takeColor(key, src) {
   bootCfg[key + 'Hex'] = a.hex; bootCfg[key + 'Rainbow'] = false;
   bootCfg[key + 'Bri'] = Math.max(1, strip ? state.briOf.strip : state.briOf.rgb);
   saveBootCfg();
-  toast('Übernommen mit ' + bootCfg[key + 'Bri'] + ' % Helligkeit. Jetzt „An Controller senden“.', 4000);
+  toast('Übernommen mit ' + bootCfg[key + 'Bri'] + ' % Helligkeit. Jetzt „Im Auto speichern“.', 4000);
 }
 
 function bootCmds() {
@@ -2600,55 +2833,86 @@ function bootRows() {
   const dir = v => v ? 'Hinten → vorne' : 'Vorne → hinten';
   const rows = [['Startfarbe', ...col(bootCfg.flowRainbow, bootCfg.flowHex, bootCfg.flowBri)], ['Laufrichtung', dir(bootCfg.host)]];
   if (config && config.doors) rows.push(['Türleisten', dir(bootCfg.slaves)]);
-  rows.push(['Rückfluss', bootCfg.reflow ? 'An' : 'Aus']);
-  if (bootCfg.reflow) rows.push(['Farbe Rückfluss', ...col(bootCfg.reflowRainbow, bootCfg.reflowHex, bootCfg.reflowBri)]);
-  rows.push(['Klassik-Modus', bootCfg.classic ? 'An' : 'Aus'], ['Verlauf', bootCfg.sym ? 'Gespiegelt' : 'Von Ende zu Ende']);
+  rows.push(['Ablauf', bootCfg.reflow ? 'Hin und zurück' : 'Nur hin']);
+  if (bootCfg.reflow) rows.push(['Farbe zurück', ...col(bootCfg.reflowRainbow, bootCfg.reflowHex, bootCfg.reflowBri)]);
+  rows.push(['Stil', bootCfg.classic ? 'Klassik' : 'Fließend'], ['Verlauf', bootCfg.sym ? 'Gespiegelt' : 'Von Ende zu Ende']);
   return rows;
 }
 
-function renderBootCfg() {
-  const mode = (boxId, key, pickId, opts) => {
-    const box = $(boxId);
-    box.textContent = '';
-    for (const [rb, label] of opts || [[true, '🌈 Regenbogen'], [false, 'Eigene Farbe']]) {
-      const b = el('button', 'chip' + (bootCfg[key] === rb ? ' on' : ''), label);
-      b.onclick = () => { buzz(); bootCfg[key] = rb; saveBootCfg(); };
-      box.appendChild(b);
+// Jede Wahl sind zwei Kacheln, die live zeigen, wie die Startanimation damit aussieht
+const BOOT_PAIRS = [
+  ['Richtung', 'host', [[false, 'Vorne → hinten'], [true, 'Hinten → vorne']]],
+  ['Richtung Türleisten', 'slaves', [[false, 'Vorne → hinten'], [true, 'Hinten → vorne']]],
+  ['Ablauf', 'reflow', [[false, 'Nur hin'], [true, 'Hin und zurück']]],
+  ['Verlauf', 'sym', [[false, 'Von Ende zu Ende'], [true, 'Gespiegelt']]],
+  ['Stil', 'classic', [[false, 'Fließend'], [true, 'Klassik']]]
+];
+function buildBootPairs() {
+  const box = $('bootPairs');
+  Preview.detachWithin(box);
+  box.textContent = '';
+  for (const [title, key, opts] of BOOT_PAIRS) {
+    if (key === 'slaves' && !(config && config.doors)) continue;
+    const h = el('h2', '', title);
+    if (key === 'slaves') h.appendChild(el('span', 'tag', 'UNGETESTET'));
+    const pair = el('div', 'pair');
+    for (const [val, label] of opts) {
+      const b = el('button', 'fx'), c = el('canvas');
+      b.dataset.boot = key + ':' + val;
+      Preview.attach(c, { boot: { [key === 'slaves' ? 'host' : key]: val } });
+      b.append(c, el('span', '', label));
+      b.onclick = () => { buzz(); bootCfg[key] = val; saveBootCfg(); };
+      pair.appendChild(b);
     }
-    if (pickId) $(pickId).hidden = bootCfg[key];
-  };
-  const DIRS = [[false, 'Vorne → hinten'], [true, 'Hinten → vorne']];
-  mode('flowMode', 'flowRainbow', 'flowPickWrap');
-  mode('reflowMode', 'reflowRainbow', 'reflowPickWrap');
-  mode('dirMode', 'host', null, DIRS);
-  mode('dirSlavesMode', 'slaves', null, DIRS);
-  mode('symMode', 'sym', null, [[false, 'Von Ende zu Ende'], [true, 'Gespiegelt']]);
-  $('dirSlavesWrap').hidden = !(config && config.doors);
+    box.append(h, pair);
+  }
+  // „Wie Leiste“ / „Wie Fußraum“: aktuelle Farbe samt Helligkeit holen
   for (const key of ['flow', 'reflow']) {
-    const box = $(key + 'Take');
-    box.textContent = '';
+    const tiles = $(key + 'Tiles');
+    for (const o of tiles.querySelectorAll('[data-src]')) o.remove();
     if (!config) continue;
-    const src = (config.strip ? ['strip'] : []).concat(ZGROUPS.filter(g => cfgMask() & g));
-    for (const x of src) {
-      const b = el('button', 'chip', 'Von „' + nameOf(x) + '“ übernehmen');
+    for (const x of (config.strip ? ['strip'] : []).concat(ZGROUPS.filter(g => cfgMask() & g))) {
+      const b = el('button', 'ctile');
+      b.dataset.src = x;
+      b.append(el('i'), 'Wie ' + nameOf(x));
       b.onclick = () => { buzz(); takeColor(key, x); };
-      box.appendChild(b);
+      tiles.appendChild(b);
     }
   }
+}
+
+const bootSig = () => JSON.stringify(bootCmds().map(c => c[0]));
+function renderBootCfg() {
+  for (const b of document.querySelectorAll('[data-boot]')) {
+    const [key, val] = b.dataset.boot.split(':');
+    b.classList.toggle('sel', String(!!bootCfg[key]) === val);
+  }
   for (const key of ['flow', 'reflow']) {
-    $(key + 'BriWrap').hidden = bootCfg[key + 'Rainbow'];
-    $(key + 'Bri').value = bootCfg[key + 'Bri']; $(key + 'BriVal').textContent = bootCfg[key + 'Bri'];
+    const rain = bootCfg[key + 'Rainbow'];
+    $(key + 'Rain').classList.toggle('sel', rain);
+    $(key + 'Own').classList.toggle('sel', !rain);
+    $(key + 'Own').style.setProperty('--c', bootCfg[key + 'Hex']);
+    $(key + 'BriWrap').hidden = rain;
+    setRange(key + 'Bri', bootCfg[key + 'Bri']);
+  }
+  for (const b of document.querySelectorAll('.ctile[data-src]')) {
+    const src = b.dataset.src === 'strip' ? 'strip' : Number(b.dataset.src);
+    const a = src === 'strip' ? state.last.strip : ZBITS.filter(z => z & src).map(z => state.last.z[z]).find(Boolean);
+    const solid = a && a.t === 'color';
+    b.style.setProperty('--c', solid ? a.hex : 'transparent');
+    b.classList.toggle('none', !solid);
   }
   $('flowColor').value = bootCfg.flowHex;
   $('reflowColor').value = bootCfg.reflowHex;
-  $('bdReflow').checked = bootCfg.reflow;
-  $('bdClassic').checked = bootCfg.classic;
   $('reflowWrap').hidden = !bootCfg.reflow;
-  const there = bootCfg.host ? 'von hinten nach vorne' : 'von vorne nach hinten';
-  $('bootHint').textContent = 'Vorschau: ' + (bootCfg.classic ? 'Ein weißer Punkt läuft ' + there + ', danach kommt der Regenbogen.'
-    : 'Licht läuft ' + there + (bootCfg.reflow ? ' und dann wieder zurück.' : '.'))
-    + (bootCfg.sym ? ' Gespiegelt an der Mitte jeder Leiste.' : '')
-    + (config && config.doors ? '' : ' „Vorne“ ist in der Vorschau links.');
+  // Auslesen geht nicht: verglichen wird nur mit dem, was die App zuletzt gesendet hat
+  const same = Store.get('bootSent', '') === bootSig();
+  $('btnBootSend').textContent = same ? '✓ Gesendet' : 'Im Auto speichern';
+  $('btnBootSend').classList.toggle('done', same);
+  const on = Store.get('bootOn', null);
+  $('btnBootOn').classList.toggle('sel', on === true);
+  $('btnBootOff').classList.toggle('sel', on === false);
+  Preview.mains.boot = { canvas: $('bootMain'), spec: { boot: {} } };
   const bc = $('carBoot');
   if (!bc.firstChild) bc.innerHTML = carSvg();
   for (const p of bc.querySelectorAll('.lt')) {
@@ -2660,19 +2924,23 @@ function renderBootCfg() {
 function saveBootCfg() { Store.set('bootCfg', bootCfg); renderBootCfg(); }
 
 function initBootCfg() {
-  $('flowColor').oninput = e => { bootCfg.flowHex = e.target.value; saveBootCfg(); };
+  $('flowColor').oninput = e => { bootCfg.flowRainbow = false; bootCfg.flowHex = e.target.value; saveBootCfg(); };
   for (const key of ['flowBri', 'reflowBri']) $(key).oninput = e => { bootCfg[key] = Number(e.target.value); saveBootCfg(); };
-  $('reflowColor').oninput = e => { bootCfg.reflowHex = e.target.value; saveBootCfg(); };
-  for (const [id, key] of [['bdReflow', 'reflow'], ['bdClassic', 'classic']]) {
-    $(id).onchange = e => { bootCfg[key] = e.target.checked; saveBootCfg(); };
+  $('reflowColor').oninput = e => { bootCfg.reflowRainbow = false; bootCfg.reflowHex = e.target.value; saveBootCfg(); };
+  for (const key of ['flow', 'reflow']) {
+    $(key + 'Rain').onclick = () => { buzz(); bootCfg[key + 'Rainbow'] = true; saveBootCfg(); };
+    // Tipp auf „Eigene Farbe“ schaltet um und öffnet gleich den Farbwähler
+    $(key + 'Color').onclick = () => { buzz(); bootCfg[key + 'Rainbow'] = false; saveBootCfg(); };
   }
   $('btnBootSend').onclick = async () => {
     buzz();
     const cmds = bootCmds();
-    if (!await ask('Startanimation speichern?', 'Die LEDs blinken kurz, wenn es geklappt hat.', 'Speichern', bootRows())) return;
+    if (!await ask('Startanimation speichern?', 'Die LEDs blinken kurz, wenn es geklappt hat. Zu sehen beim nächsten Einschalten der Zündung.\n„Verlauf“ gilt auch für alle Laufeffekte.', 'Speichern', bootRows())) return;
+    if (BLE.isConnected()) Store.set('bootSent', JSON.stringify(cmds.map(c => c[0])));
     for (const [bytes, label] of cmds) Queue.add(bytes, label);
     toastSaved();
     refreshStrip();
+    renderBootCfg();
   };
   renderBootCfg();
 }
@@ -2687,7 +2955,7 @@ function initBootCfg() {
 const ORDERS = ['RGB', 'RBG', 'GRB', 'GBR', 'BRG', 'BGR'];
 const wiring = Object.assign({ host: null, slaves: [null, null, null, null], strip: null, rgb: null, at: {} }, Store.get('wiring', {}));
 function saveWiring() { Store.set('wiring', wiring); renderWiring(); }
-const sentText = (what, k) => wiring.at[k] ? 'Zuletzt gesendet: ' + what + ' (' + wiring.at[k] + ')' : 'Noch nichts gesendet.';
+const sentText = (what, k) => wiring.at[k] ? 'Zuletzt gesendet: ' + what + ' (' + wiring.at[k] + ')' : '';
 const today = () => new Date().toLocaleDateString('de-DE');
 
 function renderWiring() {
@@ -2696,6 +2964,7 @@ function renderWiring() {
   $('ledCountWrap').hidden = !config.strip;
   $('orderStripWrap').hidden = !config.strip;
   $('orderRgbWrap').hidden = !cfgMask();
+  $('orderRgbTitle').textContent = 'Farben ' + maskNames(cfgMask()) + ' prüfen';
 
   if (document.activeElement !== $('ledHost')) $('ledHost').value = wiring.host || '';
   const box = $('ledSlaves');
@@ -2723,7 +2992,7 @@ function renderWiring() {
       c.onclick = async () => {
         buzz();
         const bytes = make(o);
-        if (!await ask('Farbreihenfolge speichern?', 'Noch nicht am Auto getestet. Bleibt dauerhaft im Controller gespeichert.', 'Speichern', [['Gilt für', label], ['Reihenfolge', o]])) return;
+        if (!await ask('Farbreihenfolge speichern?', 'UNGETESTET am Auto. Bleibt dauerhaft im Controller gespeichert, auslesen geht nicht.', 'Speichern', [['Gilt für', label], ['Reihenfolge', o]])) return;
         Queue.add(bytes, 'Farbreihenfolge ' + label + ' ' + o);
         toastSaved();
         wiring[key] = o; wiring.at[key] = today();
@@ -2754,7 +3023,7 @@ function initWiring() {
     const bytes = Proto.ledCount(host, ...slaves);
     const warn = host < 80 ? '\nDie Original-App empfiehlt mindestens 80. Bei einer gekürzten Leiste kann weniger richtig sein.' : '';
     if (!await ask('LED-Anzahl speichern?',
-      'Bleibt dauerhaft gespeichert. Der Controller startet danach neu, die Verbindung ist kurz weg.' + warn, 'Speichern',
+      'Nur ändern, wenn die Leiste gekürzt ist. Ein zu hoher Wert verlängert die Startanimation und verschiebt die Mitte.\nBleibt dauerhaft gespeichert. Der Controller startet danach neu, die Verbindung ist kurz weg.' + warn, 'Speichern',
       [['Lichtleiste vorne', String(host)]].concat(config.doors ? slaves.map((v, i) => ['Tür-Controller ' + (i + 1), String(v)]) : []))) return;
     Queue.add(bytes, 'LED-Anzahl ' + host + (config.doors ? ' / ' + slaves.join(' / ') : ''));
     toastRestart();
@@ -2779,7 +3048,7 @@ function renderInstall() {
   box.textContent = '';
   if (NATIVE) { Updater.render(box); return; }
   if (isStandalone()) {
-    box.appendChild(el('p', 'hint', 'Läuft als App ✓ (Vollbild, eigenes Symbol).'));
+    box.appendChild(el('p', 'txt', 'Läuft als App ✓ (Vollbild, eigenes Symbol).'));
     return;
   }
   if (installEvt) {
@@ -2796,13 +3065,13 @@ function renderInstall() {
       renderInstall();
     };
     box.appendChild(b);
-    box.appendChild(el('p', 'hint', 'Legt Ambi als App auf den Startbildschirm, ohne Browser-Leiste. Geht danach auch ohne Netz.'));
+    box.appendChild(el('p', 'txt', 'Legt Ambi als App auf den Startbildschirm, ohne Browser-Leiste. Geht danach auch ohne Netz.'));
     return;
   }
   if (isIOS()) {
-    box.appendChild(el('p', 'hint', 'iPhone: Safari-Apps vom Startbildschirm haben kein Bluetooth. Nutze Ambi in Bluefy und speichere die Seite dort als Lesezeichen.'));
+    box.appendChild(el('p', 'txt', 'iPhone: Safari-Apps vom Startbildschirm haben kein Bluetooth. Nutze Ambi in Bluefy und speichere die Seite dort als Lesezeichen.'));
   } else {
-    box.appendChild(el('p', 'hint', 'Android: In Chrome oben rechts auf ⋮ tippen → „App installieren“ oder „Zum Startbildschirm hinzufügen“.'));
+    box.appendChild(el('p', 'txt', 'Android: In Chrome oben rechts auf ⋮ tippen → „App installieren“ oder „Zum Startbildschirm hinzufügen“.'));
   }
 }
 /* Nur Android-App: Updates. GitHub baut bei jeder Änderung eine neue APK
@@ -2855,11 +3124,11 @@ const Updater = {
   render(box) {
     $('installTitle').textContent = 'App & Updates';
     const v = this.info ? `Version ${this.info.version} · Build ${this.info.build}` : 'Version unbekannt';
-    box.appendChild(el('p', 'hint', 'Android-App ✓ · ' + v));
+    box.appendChild(el('p', 'txt', 'Android-App ✓ · ' + v));
     const txt = { suche: 'Suche nach Updates…', aktuell: 'Du hast die neueste Version.',
       keins: 'Noch keine Version veröffentlicht.', fehler: 'Update-Suche ging nicht (kein Netz?).',
       neu: 'Neue Version da: ' + (this.latest ? this.latest.name : '') }[this.state];
-    if (txt) box.appendChild(el('p', 'hint', txt));
+    if (txt) box.appendChild(el('p', 'txt', txt));
     const row = el('div', 'row');
     if (this.state === 'neu') {
       const b = el('button', 'btn primary', 'Update laden');
@@ -2871,7 +3140,7 @@ const Updater = {
     c.onclick = () => { buzz(); this.check(true); };
     row.appendChild(c);
     box.appendChild(row);
-    box.appendChild(el('p', 'hint', 'Update: laden, antippen, „Installieren“. Favoriten und Einstellungen bleiben.'));
+    box.appendChild(el('p', 'txt', 'Update: laden, antippen, „Installieren“. Favoriten und Einstellungen bleiben.'));
   }
 };
 
@@ -2978,6 +3247,7 @@ function renderAll() {
   showSeg(state.seg);
   showTab(state.tab);
   $('cfgText').textContent = cfgSummary();
+  buildBootPairs();
   renderBootCfg();
   renderWiring();
   renderConn();
@@ -3010,9 +3280,12 @@ function init() {
   $('btnConn').onclick = onConnTap;
   for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => { buzz(); showTab(b.dataset.tab); };
 
+  window.addEventListener('resize', moveNavLed);
+  document.addEventListener('input', e => { if (e.target.type === 'range') fillRange(e.target); });
+
   // Licht
-  $('btnOn').onclick = () => { buzz(); lightOff = false; Queue.add(Proto.power(true), 'An'); };
-  $('btnOff').onclick = () => { buzz(); lightOff = true; Queue.add(Proto.power(false), 'Aus'); };
+  $('btnOn').onclick = () => { buzz(); lightOff = false; renderCars(); Queue.add(Proto.power(true), 'An'); };
+  $('btnOff').onclick = () => { buzz(); lightOff = true; renderCars(); Queue.add(Proto.power(false), 'Aus'); };
   const sw = $('swatches');
   for (const hex of SWATCHES) {
     const b = el('button', 'swatch');
@@ -3023,24 +3296,26 @@ function init() {
     b.onclick = () => { buzz(); pickColor(hex, false); };
     sw.appendChild(b);
   }
-  $('btnColorFav').onclick = () => { buzz(); addFav({ t: 'color', hex: state.color, strip: state.sel.strip, mask: state.sel.mask }); };
-  $('bri').value = state.bri; $('briVal').textContent = state.bri;
-  $('bri2').value = state.bri; $('bri2Val').textContent = state.bri;
+  $('btnColorFav').onclick = () => { buzz(); pop($('btnColorFav')); addFav({ t: 'color', hex: state.color, strip: state.sel.strip, mask: state.sel.mask }); };
+  setRange('bri', state.bri); setRange('bri2', state.bri);
   $('bri').oninput = e => setBrightness(Number(e.target.value), false);
   $('bri2').oninput = e => setBrightness(Number(e.target.value), true);
+  $('btnFavAll').onclick = () => { buzz(); state.allFavs = !state.allFavs; renderFavs(); };
   $('btnFavEdit').onclick = () => { buzz(); state.editFavs = !state.editFavs; renderFavs(); };
 
   // Effekte
   for (const b of document.querySelectorAll('#fxSeg button')) b.onclick = () => { buzz(); showSeg(b.dataset.seg); };
-  $('spd').value = state.speed; $('spdVal').textContent = state.speed;
+  // Am Auto bestätigt: normal etwa 85, unter 80 ruckelig
+  const showSpeed = () => { setRange('spd', state.speed, state.speed < 80 ? state.speed + ' · ruckelig' : state.speed); $('spdVal').classList.toggle('warn', state.speed < 80); };
+  showSpeed();
   $('spd').oninput = e => {
     state.speed = Number(e.target.value);
-    $('spdVal').textContent = state.speed;
+    showSpeed();
     Store.set('speed', state.speed);
     Preview.setSpeed(state.speed);
     if (config.strip) Queue.add(Proto.speed(state.speed), 'Tempo ' + state.speed + ' · ' + nameOf('strip'), 'speed:strip');
   };
-  $('spdRgb').value = state.speedRgb; $('spdRgbVal').textContent = state.speedRgb;
+  setRange('spdRgb', state.speedRgb);
   $('spdRgb').oninput = e => {
     state.speedRgb = Number(e.target.value);
     $('spdRgbVal').textContent = state.speedRgb;
@@ -3048,40 +3323,30 @@ function init() {
     const m = rgbTarget();
     if (m) Queue.add(Proto.zoneSpeed(state.speedRgb, m), 'Tempo RGB ' + state.speedRgb + ' · ' + maskNames(m), 'speed:rgb');
   };
-  $('mic').value = state.mic; $('micVal').textContent = state.mic;
+  setRange('mic', state.mic);
   $('mic').oninput = e => {
     state.mic = Number(e.target.value);
     $('micVal').textContent = state.mic;
     Store.set('mic', state.mic);
     Queue.add(Proto.micSensitivity(state.mic), 'Mikro-Empfindlichkeit ' + state.mic, 'mic');
   };
-  $('btnDir').onclick = () => {
-    buzz();
-    state.fxDir = state.fxDir ? 0 : 1;
-    Store.set('fxDir', state.fxDir);
-    renderDir();
-    // Gewählten Laufeffekt gleich in der neuen Richtung senden
-    const c = state.cur;
-    if (c && c.t === 'fx') {
-      const x = FX_BY_ID[c.id];
-      if (x && x.e.ids.length > 1) {
-        const id = x.e.ids[state.fxDir];
-        state.cur = { t: 'fx', id };
-        $('pvMeta').textContent = 'Leiste' + idText(id) + (x.e.seen ? '' : ' · Vorschau geschätzt');
-        run(state.cur);
-      }
-    }
-  };
+  $('btnDirFwd').onclick = () => setDir(0);
+  $('btnDirBack').onclick = () => setDir(1);
+  $('rgbTargetBtn').onclick = () => { buzz(); showTab('licht'); };
   $('btnFxFav').onclick = () => {
     buzz();
     if (!state.cur) { toast('Erst einen Effekt antippen'); return; }
+    pop($('btnFxFav'));
     addFav(JSON.parse(JSON.stringify(state.cur)));
   };
 
   // Szenen
   $('btnSceneFav').onclick = () => {
     buzz();
+    const s = state.last.strip;
+    if (state.curScene === null && s && s.t === 'scene') state.curScene = s.id;
     if (state.curScene === null) { toast('Erst eine Szene antippen'); return; }
+    pop($('btnSceneFav'));
     addFav({ t: 'scene', id: state.curScene });
   };
 
@@ -3099,9 +3364,11 @@ function init() {
   const boot = async on => {
     buzz();
     if (!await ask('Startanimation ' + (on ? 'an' : 'aus') + '?',
-      'Der Controller startet danach neu, die Verbindung ist kurz weg.', 'Speichern', [['Beim Einschalten der Zündung', on ? 'An' : 'Aus']])) return;
+      (on ? '' : 'Beim Einschalten der Zündung geht dann direkt dein eingestelltes Licht an.\n') + 'Der Controller startet danach neu, die Verbindung ist kurz weg.', 'Speichern', [['Beim Einschalten der Zündung', on ? 'An' : 'Aus']])) return;
     for (const bytes of Proto.bootEffect(on)) Queue.add(bytes, 'Startanimation ' + (on ? 'an' : 'aus'));
+    if (BLE.isConnected()) Store.set('bootOn', on);
     toastRestart();
+    renderBootCfg();
   };
   initBootCfg();
   initWiring();
