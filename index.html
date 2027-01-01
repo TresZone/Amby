@@ -48,7 +48,13 @@
   header.top { position: fixed; top: 0; left: 0; right: 0; z-index: 30;
     height: calc(var(--hdr) + var(--st)); padding: var(--st) 16px 0;
     display: flex; align-items: center; gap: 10px;
-    background: rgba(7,9,13,.78); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+    pointer-events: none; }
+  header.top > * { pointer-events: auto; }
+  /* Läuft nach unten weich aus statt mit harter Kante */
+  header.top::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -30px; pointer-events: none;
+    background: linear-gradient(rgba(7,9,13,.94), rgba(7,9,13,.86) 45%, rgba(7,9,13,.6) 68%, rgba(7,9,13,.24) 86%, rgba(7,9,13,0));
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
   .logo { flex: 1; display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; letter-spacing: .01em; }
   .logo i { width: 28px; height: 8px; border-radius: 4px;
     background: linear-gradient(90deg,#ff3b3b,#ffcc00,#2ecc71,#00c8ff,#7a5cff,#ff3bd4,#ff3b3b) 0 0 / 200% 100%;
@@ -117,6 +123,8 @@
   .sl:last-child { margin-bottom: -8px; }
   .sl > div { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 650; }
   .sl > div svg.i { width: 21px; height: 21px; color: var(--muted); }
+  .sl .val { flex: 0 0 auto; }
+  .sl .tag { white-space: normal; min-width: 0; }
   .sl .val.warn { color: var(--warn); }
   input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 42px; margin: 0; background: none; touch-action: pan-y; --p: 50%; }
   input[type=range]::-webkit-slider-runnable-track { height: 12px; border-radius: 6px;
@@ -131,7 +139,7 @@
   .warnbox > div { overflow: hidden; min-height: 0; }
   .warnbox p { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; padding: 11px 14px; border-radius: 14px; background: rgba(255,197,61,.14); color: #ffd978; font-size: 15px; font-weight: 650; line-height: 1.3; }
   /* Info unter der Kopfzeile, solange alle Lichter zusammen verstellt werden */
-  #allInfo { position: fixed; left: 50%; top: calc(var(--hdr) + var(--st) + 8px); z-index: 25; width: max-content; max-width: calc(100vw - 28px);
+  #allInfo { position: fixed; left: 50%; top: calc(var(--hdr) + var(--st) + 8px); z-index: 35; width: max-content; max-width: calc(100vw - 28px);
     display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-radius: 18px; background: #223152; color: #e3ecff; box-shadow: 0 8px 26px rgba(0,0,0,.55);
     font-size: 15px; font-weight: 650; line-height: 1.25; pointer-events: none; opacity: 0; transform: translate(-50%, -22px); transition: opacity .2s, transform .35s var(--spring); }
   #allInfo.show { opacity: 1; transform: translate(-50%, 0); }
@@ -199,8 +207,9 @@
   @keyframes splashAuto { to { opacity: 0; visibility: hidden; } }
 
   /* Farbrad */
-  .wheelbox { position: relative; padding-top: 16px; }
-  .wheelbox .starbtn { position: absolute; top: 12px; right: 0; z-index: 2; }
+  .chips.four { display: grid; grid-template-columns: 1fr 1fr; }
+  .wheelbox { position: relative; padding-top: 26px; }
+  .wheelbox .starbtn { position: absolute; top: 16px; right: 0; z-index: 2; }
   .wheelwrap { position: relative; width: min(78%, 290px); aspect-ratio: 1; margin: 0 auto; touch-action: pan-y; }
   .wheelwrap::before { content: ""; position: absolute; inset: -7%; border-radius: 50%; background: var(--pick, transparent); filter: blur(26px); opacity: .5; transition: background-color .3s; }
   #wheel { position: relative; width: 100%; height: 100%; border-radius: 50%; display: block; touch-action: pan-y; transition: transform .2s var(--spring); }
@@ -250,7 +259,7 @@
   @keyframes eq { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
 
   /* Große Vorschau, bleibt beim Scrollen stehen */
-  .prev { position: sticky; top: calc(var(--hdr) + var(--st)); z-index: 10; padding: 10px; background: #12161d;
+  .prev { position: sticky; top: calc(var(--hdr) + var(--st) + 4px); z-index: 31; padding: 10px; background: #12161d;
     box-shadow: 0 10px 26px rgba(0,0,0,.6); }
   .stage { position: relative; }
   .stage canvas { width: 100%; height: 62px; display: block; background: #000; border-radius: 14px; }
@@ -359,18 +368,22 @@
   #setup .in { max-width: 560px; margin: 0 auto; }
   #setup h1 { font-size: 28px; margin: 0 0 16px; }
   #setup .car { width: 130px; margin: 0 auto 14px; }
-  .opt { display: block; width: 100%; text-align: left; border: 2px solid transparent; border-radius: 20px; background: var(--card);
-    padding: 16px; margin-bottom: 10px; transition: border-color .2s, background-color .2s; }
-  .opt.on { border-color: var(--accent); background: #151f38; }
-  .opt .t { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
-  .opt .t .box { width: 28px; height: 28px; border-radius: 9px; border: 2px solid var(--line); flex: 0 0 auto;
-    display: flex; align-items: center; justify-content: center; font-size: 17px; color: #fff; }
-  .opt.on .t .box { background: var(--accent); border-color: var(--accent); }
-  .opt .t .tag { margin-left: auto; color: var(--muted); background: var(--card3); }
-  .opt .s { color: var(--muted); font-size: 15px; margin: 6px 0 0 38px; line-height: 1.35; }
-  .opt .nm { margin: 10px 0 0 38px; }
-  .optgroup { font-size: 17px; font-weight: 700; margin: 20px 4px 10px; }
-  .optgroup small { display: block; font-size: 14px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+  #setup h2 { margin: 22px 2px 12px; }
+  #setup h2:first-of-type { margin-top: 0; }
+  .pick { min-height: 48px; width: 100%; border: 2px solid transparent; border-radius: 15px; background: var(--card2); color: var(--muted); font-size: 15px; font-weight: 650; padding: 0 10px;
+    display: flex; align-items: center; gap: 9px; text-align: left; }
+  .pick i { width: 20px; height: 20px; border-radius: 7px; border: 2px solid #465165; flex: 0 0 auto; display: grid; place-items: center; font: 800 13px/1 system-ui, sans-serif; color: transparent; transition: background-color .2s; }
+  .pick.on { color: #fff; border-color: var(--accent); background: rgba(91,141,255,.2); }
+  .pick.on i { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pick.big { min-height: 62px; font-size: 17px; padding: 0 14px; border-radius: 18px; }
+  .doors { display: grid; grid-template-columns: minmax(0,1fr) 96px minmax(0,1fr); gap: 12px 10px; align-items: center; }
+  .doors .car { grid-column: 2; grid-row: 1 / 3; width: 100% !important; margin: 0 !important; }
+  .door { display: flex; flex-direction: column; gap: 7px; padding: 11px 8px 8px; border-radius: 20px; background: var(--card); border: 2px solid transparent; transition: border-color .25s, background-color .25s; }
+  .door.on { border-color: rgba(91,141,255,.45); background: #151f38; }
+  .door b { font-size: 15px; text-align: center; }
+  .note { display: flex; gap: 11px; align-items: center; margin: 12px 0 0; padding: 12px 14px; border-radius: 16px; background: #223152; color: #dbe6ff; font-size: 15px; line-height: 1.35; animation: enter .3s; }
+  .names { display: grid; gap: 10px; }
+  .names label { display: grid; grid-template-columns: 96px minmax(0,1fr); align-items: center; gap: 10px; font-size: 16px; }
 
   /* Dialog + Toast */
   #sheet { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.65); display: flex; align-items: flex-end; justify-content: center; animation: fade .2s; }
@@ -392,8 +405,8 @@
   #toast.show { opacity: 1; transform: translateX(-50%); }
   body[data-tab=start] #toast { bottom: calc(var(--nav) + var(--sb) + 82px); }   /* Speichern-Knopf frei lassen */
 
-  @media (max-width: 380px) { .ctile { font-size: 14px; gap: 8px; padding: 8px; } .ctile i { width: 24px; height: 24px; } .subbox .ctile { font-size: 13px; padding: 7px; gap: 7px; } .subbox .ctile i { width: 20px; height: 20px; } }
-  @media (max-width: 350px) { .seg button { font-size: 13px; } nav.tabs button { font-size: 12px; } .ctile { font-size: 13px; gap: 7px; } .subbox .ctile { font-size: 12px; padding: 6px; gap: 6px; } .subbox .ctile i { width: 18px; height: 18px; } }
+  @media (max-width: 380px) { .doors { grid-template-columns: minmax(0,1fr) 74px minmax(0,1fr); gap: 10px 8px; } .door { padding: 10px 7px 7px; } .door .pick { padding: 0 8px; gap: 7px; } .ctile { font-size: 14px; gap: 8px; padding: 8px; } .ctile i { width: 24px; height: 24px; } .subbox .ctile { font-size: 13px; padding: 7px; gap: 7px; } .subbox .ctile i { width: 20px; height: 20px; } }
+  @media (max-width: 350px) { .doors { grid-template-columns: minmax(0,1fr) 60px minmax(0,1fr); gap: 8px 6px; } .door { padding: 9px 6px 6px; } .door .pick { padding: 0 6px; gap: 6px; font-size: 13px; } .door .pick i { width: 18px; height: 18px; } .seg button { font-size: 13px; } nav.tabs button { font-size: 12px; } .ctile { font-size: 13px; gap: 7px; } .subbox .ctile { font-size: 12px; padding: 6px; gap: 6px; } .subbox .ctile i { width: 18px; height: 18px; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; }
     #splash .shine { display: none; }
@@ -615,7 +628,7 @@
       <div class="car" id="carMehr" style="width:72px"></div>
       <div style="flex:1;min-width:0">
         <h2 style="margin-bottom:4px">Mein Auto</h2>
-        <p class="txt" id="cfgText"></p>
+        <p class="txt" id="cfgText" style="white-space:pre-line"></p>
         <button id="btnSetup" class="btn" style="width:100%">Einrichtung ändern</button>
       </div>
     </div>
@@ -686,9 +699,14 @@
 <div id="setup" hidden>
   <div class="in">
     <h1>Was ist verbaut?</h1>
-    <div class="car" id="carSetup"></div>
-    <div id="setupOpts"></div>
-    <button id="btnSetupDone" class="btn primary" style="width:100%;margin-top:6px">Fertig</button>
+    <h2>Vorne am Hauptcontroller</h2>
+    <div class="grid2" id="setupFront"></div>
+    <h2>Türen <span class="tag">UNGETESTET</span></h2>
+    <div class="doors" id="setupDoors"><div class="car" id="carSetup"></div></div>
+    <p class="note" id="setupNote"><svg class="i"><use href="#i-info"/></svg><span>Türen leuchten immer zusammen, nicht jede in eigener Farbe.</span></p>
+    <h2 id="setupNamesHead">Namen auf den Knöpfen</h2>
+    <div class="names" id="setupNames"></div>
+    <button id="btnSetupDone" class="btn primary" style="width:100%;margin-top:20px;min-height:60px">Fertig</button>
   </div>
 </div>
 
@@ -1826,34 +1844,30 @@ const ZBITS = [0x10, 0x20, 0x40];
 // Einrichtung nach Controllern. Jeder Controller hat digitale Ausgänge (Sinfonie, 7E)
 // und einfarbige RGB-Ausgänge (8E + Zonenmaske). Gesteuert wird immer: alle digitalen,
 // alle einfarbigen oder alles zusammen.
-// key 'strip' = Lichtleiste am Haupt-Controller, 'doors' = Lichtstreifen der Tür-Controller.
-// Türtaschen = Zonen 20 + 40 zusammen (welches Bit welche Tür ist: UNGETESTET).
+// key 'strip' = Lichtleiste am Haupt-Controller, dazu Leisten und Taschenlicht je Tür (doorSet).
+// Welche Tür was hat, ist nur für Bild und Übersicht: Der Controller kann einzelne Türen nicht getrennt
+// färben. Türtaschen gehen darum immer an Zone 20 + 40 zusammen (welches Bit welche Tür ist: UNGETESTET).
 const DOOR_RGB = 0x60;
 const ZGROUPS = [0x10, DOOR_RGB];
-const SETUP_ITEMS = [
-  { group: 'Haupt-Controller', gsub: 'vorne, mit QR-Code',
-    key: 'strip', title: 'Lichtleiste', def: 'Leiste', tag: 'digital',
-    sub: 'Digitale LED-Leiste mit Laufeffekten, z. B. im Armaturenbrett.' },
-  { key: 0x10, title: 'Fußraum', def: 'Fußraum', tag: 'einfarbig',
-    sub: 'Einfarbige RGB-LEDs, z. B. im Fußraum vorne und hinten oder in der Ladeschale.' },
-  { group: 'Tür-Controller', gsub: 'Zusatz-Controller, je einer pro Tür',
-    key: 'doors', title: 'Lichtstreifen', def: 'Türleisten', tag: 'digital', noName: true,
-    sub: 'Digitale Leisten in den Türen. Laufen zusammen mit der Lichtleiste vorne.' },
-  { key: DOOR_RGB, title: 'Türtaschen / Griffe', def: 'Türlicht', tag: 'einfarbig',
-    sub: 'Einfarbige RGB-LEDs in Türtaschen oder Griffen. UNGETESTET.' }
-];
+const DOOR_NAMES = ['Vorne links', 'Vorne rechts', 'Hinten links', 'Hinten rechts'];
+const DEF_NAMES = { strip: 'Leiste', [0x10]: 'Fußraum', [DOOR_RGB]: 'Türlicht' };
 
 function normConfig(c) {
   if (!c || typeof c !== 'object') return null;
   let zones = Array.isArray(c.zones) ? c.zones.map(Number).filter(z => ZBITS.indexOf(z) >= 0) : [];
+  // Türen einzeln seit 2.0. Ältere Einrichtung kannte nur „alle Türen“: für alle vier übernehmen
+  const oldPocket = zones.some(z => z & DOOR_RGB);
+  const doorSet = DOOR_NAMES.map((_, i) => Array.isArray(c.doorSet)
+    ? { s: !!(c.doorSet[i] && c.doorSet[i].s), p: !!(c.doorSet[i] && c.doorSet[i].p) } : { s: !!c.doors, p: oldPocket });
   // Türlicht immer als Paar 20 + 40
-  if (zones.some(z => z & DOOR_RGB)) zones = zones.filter(z => !(z & DOOR_RGB)).concat([0x20, 0x40]);
+  zones = zones.filter(z => !(z & DOOR_RGB));
+  if (doorSet.some(d => d.p)) zones.push(0x20, 0x40);
   zones.sort();
   const names = Object.assign({}, c.names || {});
   const dash = 'dash' in c ? !!c.dash : !!c.strip;
-  const doors = !!c.doors;
+  const doors = doorSet.some(d => d.s);
   // strip = irgendeine digitale Leiste da (dann gibt es 7E-Befehle)
-  return { strip: dash || doors, dash, doors, zones, names };
+  return { strip: dash || doors, dash, doors, doorSet, zones, names };
 }
 
 let config = normConfig(Store.get('config', null));
@@ -1861,9 +1875,15 @@ const cfgMask = () => config ? config.zones.reduce((m, z) => m | z, 0) : 0;
 const nameOf = k => {
   const n = config && config.names && config.names[k];
   if (n && String(n).trim()) return String(n).trim();
-  const it = SETUP_ITEMS.find(i => i.key === k);
-  return it ? it.def : String(k);
+  if (k === 'strip' && config && !config.dash && config.doors) return 'Türleisten';
+  return DEF_NAMES[k] || String(k);
 };
+// Ist dieses Teil der Auto-Grafik laut Einrichtung verbaut?
+function partOn(p, c) {
+  const d = p.dataset.door, z = p.dataset.z;
+  if (d !== undefined) return z === 'strip' ? c.doorSet[d].s : c.doorSet[d].p;
+  return z === 'strip' ? !!c.dash : c.zones.indexOf(Number(z)) >= 0;
+}
 
 const settings = Object.assign({ allDevices: Store.get('optAllDevices', false), replay: true, autoConnect: true }, Store.get('settings', {}));
 
@@ -2059,8 +2079,9 @@ function carStripSegs() {
   };
   return {
     dash: carPx(dash, x => 0.3 * Math.abs(2 * x - 1)),
-    doors: carPx(line(17, 96, 129, 6), x => 0.32 + 0.3 * x) + carPx(line(103, 96, 129, 6), x => 0.32 + 0.3 * x)
-      + carPx(line(17, 137, 167, 5), x => 0.66 + 0.34 * x) + carPx(line(103, 137, 167, 5), x => 0.66 + 0.34 * x)
+    // vorne links, vorne rechts, hinten links, hinten rechts
+    doors: [[17, 96, 129, 6], [103, 96, 129, 6], [17, 137, 167, 5], [103, 137, 167, 5]]
+      .map((a, i) => carPx(line(...a), i < 2 ? x => 0.32 + 0.3 * x : x => 0.66 + 0.34 * x))
   };
 }
 function carSvg() {
@@ -2076,10 +2097,9 @@ function carSvg() {
     <rect x="66" y="102" width="24" height="28" rx="7" fill="#1a1e25"/>
     <rect x="30" y="146" width="60" height="26" rx="8" fill="#1a1e25"/>
     <g class="lt f" data-z="16"><ellipse cx="42" cy="96" rx="10" ry="3.4"/><ellipse cx="78" cy="96" rx="10" ry="3.4"/><ellipse cx="42" cy="139" rx="10" ry="3.4"/><ellipse cx="78" cy="139" rx="10" ry="3.4"/></g>
-    <g class="lt f" data-z="32"><ellipse cx="23" cy="114" rx="2.2" ry="6"/><ellipse cx="97" cy="114" rx="2.2" ry="6"/></g>
-    <g class="lt f" data-z="64"><ellipse cx="23" cy="152" rx="2.2" ry="6"/><ellipse cx="97" cy="152" rx="2.2" ry="6"/></g>
+    ${[[23, 114], [97, 114], [23, 152], [97, 152]].map(([x, y], i) => `<g class="lt f" data-z="${i < 2 ? 32 : 64}" data-door="${i}"><ellipse cx="${x}" cy="${y}" rx="2.2" ry="6"/></g>`).join('')}
     <g class="lt s" data-z="strip" stroke-width="3.6" stroke-linecap="round">${seg.dash}</g>
-    <g class="lt s" data-z="strip" data-part="doors" stroke-width="3.6" stroke-linecap="round">${seg.doors}</g>
+    ${seg.doors.map((d, i) => `<g class="lt s" data-z="strip" data-door="${i}" stroke-width="3.6" stroke-linecap="round">${d}</g>`).join('')}
   </svg>`;
 }
 
@@ -2139,14 +2159,12 @@ function paintCar(box, mode, draft) {
     CarFx.stop(p);
     p.classList.remove('lit', 'anim');
     p.style.removeProperty('--c');
-    const doors = p.dataset.part === 'doors';
     if (mode === 'setup') {
-      const on = doors ? !!draft.doors : z === 'strip' ? !!draft.dash : draft.zones.indexOf(z) >= 0;
       p.style.display = '';
-      if (on) { p.style.setProperty('--c', '#4f8cff'); p.classList.add('lit'); }
+      if (partOn(p, draft)) { p.style.setProperty('--c', z === 'strip' ? '#5b8dff' : '#c07bff'); p.classList.add('lit'); }
       continue;
     }
-    const installed = doors ? config.doors : z === 'strip' ? config.dash : config.zones.indexOf(z) >= 0;
+    const installed = partOn(p, config);
     p.style.display = installed ? '' : 'none';
     if (!installed) continue;
     const a = z === 'strip' ? state.last.strip : state.last.z[z];
@@ -2294,6 +2312,7 @@ function renderZones() {
   if (config.strip) parts.push('strip');
   for (const g of ZGROUPS) if (cfgMask() & g) parts.push(g);
   $('zoneCard').hidden = parts.length < 2;
+  box.classList.toggle('four', parts.length > 2);
   if (parts.length >= 2) {
     const all = el('button', 'chip' + (isAllSel() ? ' on' : ''), 'Alle');
     all.onclick = () => { buzz(); state.sel = { strip: !!config.strip, mask: cfgMask() }; saveSel(); };
@@ -2751,57 +2770,49 @@ function renderScenes() {
    ===================================================================== */
 let draft = null;
 function openSetup() {
-  draft = config ? JSON.parse(JSON.stringify(config)) : { dash: false, doors: false, zones: [], names: {} };
+  draft = normConfig(config ? JSON.parse(JSON.stringify(config)) : { zones: [] });
   $('carSetup').innerHTML = carSvg();
   renderSetup();
   $('setup').hidden = false;
   $('setup').scrollTop = 0;
 }
 function renderSetup() {
-  const box = $('setupOpts');
-  box.textContent = '';
-  const has = k => k === 'strip' ? !!draft.dash : k === 'doors' ? !!draft.doors : draft.zones.some(z => z & k);
-  for (const it of SETUP_ITEMS) {
-    if (it.group) {
-      const g = el('div', 'optgroup', it.group);
-      g.appendChild(el('small', '', it.gsub));
-      box.appendChild(g);
-    }
-    const on = has(it.key);
-    const card = el('div', 'opt' + (on ? ' on' : ''));
-    const t = el('div', 't');
-    t.appendChild(el('span', 'box', on ? '✓' : ''));
-    t.appendChild(el('span', '', it.title));
-    t.appendChild(el('span', 'tag', it.tag));
-    card.appendChild(t);
-    card.appendChild(el('div', 's', it.sub));
-    if (on && !it.noName) {
-      const nm = el('div', 'nm');
-      const inp = el('input');
-      inp.type = 'text';
-      inp.placeholder = 'Name auf dem Knopf: ' + it.def;
-      inp.value = draft.names[it.key] || '';
-      inp.maxLength = 18;
-      inp.onclick = e => e.stopPropagation();
-      inp.oninput = () => { draft.names[it.key] = inp.value; };
-      nm.appendChild(inp);
-      card.appendChild(nm);
-    }
-    card.onclick = () => {
-      buzz();
-      if (it.key === 'strip') draft.dash = !draft.dash;
-      else if (it.key === 'doors') draft.doors = !draft.doors;
-      else {
-        const bits = ZBITS.filter(b => b & it.key);
-        draft.zones = on ? draft.zones.filter(z => !(z & it.key)) : draft.zones.concat(bits);
-        draft.zones.sort();
-      }
-      renderSetup();
-    };
+  const pick = (label, on, tap, big) => {
+    const b = el('button', 'pick' + (big ? ' big' : '') + (on ? ' on' : ''));
+    b.append(el('i', '', '✓'), label);
+    b.setAttribute('aria-pressed', on);
+    b.onclick = () => { buzz(); tap(); draft = normConfig(draft); renderSetup(); };
+    return b;
+  };
+  const foot = draft.zones.indexOf(0x10) >= 0;
+  $('setupFront').replaceChildren(
+    pick('Leiste', draft.dash, () => { draft.dash = !draft.dash; }, true),
+    pick('Fußraum', foot, () => { draft.zones = foot ? draft.zones.filter(z => z !== 0x10) : draft.zones.concat(0x10); }, true));
+
+  const box = $('setupDoors');
+  for (const d of box.querySelectorAll('.door')) d.remove();
+  draft.doorSet.forEach((d, i) => {
+    const card = el('div', 'door' + (d.s || d.p ? ' on' : ''));
+    card.style.gridArea = `${i < 2 ? 1 : 2} / ${i % 2 ? 3 : 1}`;
+    card.append(el('b', '', DOOR_NAMES[i]), pick('Leiste', d.s, () => { d.s = !d.s; }), pick('Tasche', d.p, () => { d.p = !d.p; }));
     box.appendChild(card);
+  });
+  $('setupNote').hidden = draft.doorSet.filter(d => d.s || d.p).length < 2;
+
+  // Eigene Namen, nur für das, was verbaut ist. Felder beim Tippen nicht neu bauen
+  const keys = [draft.strip && 'strip', foot && 0x10, draft.doorSet.some(d => d.p) && DOOR_RGB].filter(Boolean);
+  const names = $('setupNames');
+  $('setupNamesHead').hidden = !keys.length;
+  names.textContent = '';
+  for (const k of keys) {
+    const row = el('label', '', DEF_NAMES[k]), inp = el('input');
+    inp.type = 'text'; inp.maxLength = 18; inp.placeholder = DEF_NAMES[k]; inp.value = draft.names[k] || '';
+    inp.oninput = () => { draft.names[k] = inp.value; };
+    row.appendChild(inp);
+    names.appendChild(row);
   }
   paintCar($('carSetup'), 'setup', draft);
-  $('btnSetupDone').disabled = !draft.dash && !draft.doors && !draft.zones.length;
+  $('btnSetupDone').disabled = !draft.strip && !draft.zones.length;
 }
 function finishSetup() {
   config = normConfig(draft);
@@ -2814,11 +2825,16 @@ function finishSetup() {
   toast('Gespeichert');
 }
 function cfgSummary() {
-  const p = [];
-  if (config.dash) p.push(nameOf('strip'));
-  if (config.doors) p.push('Türleisten');
-  for (const g of ZGROUPS) if (cfgMask() & g) p.push(nameOf(g));
-  return p.join(' + ');
+  const front = [config.dash && nameOf('strip'), cfgMask() & 0x10 && nameOf(0x10)].filter(Boolean).join(' + ');
+  const kind = d => [d.s && 'Leiste', d.p && 'Tasche'].filter(Boolean).join(' + ');
+  const k = config.doorSet.map(kind), lines = front ? [front] : [];
+  const add = (name, t) => { if (t) lines.push(name + ': ' + t); };
+  if (k.every(x => x === k[0])) add('Alle Türen', k[0]);
+  else for (const [a, name] of [[0, 'Türen vorne'], [2, 'Türen hinten']]) {
+    if (k[a] === k[a + 1]) add(name, k[a]);
+    else { add('Tür ' + DOOR_NAMES[a].toLowerCase(), k[a]); add('Tür ' + DOOR_NAMES[a + 1].toLowerCase(), k[a + 1]); }
+  }
+  return lines.join('\n');
 }
 
 
@@ -2971,7 +2987,7 @@ function renderBootCfg() {
   const bc = $('carBoot');
   if (!bc.firstChild) bc.innerHTML = carSvg();
   for (const p of bc.querySelectorAll('.lt')) {
-    const strip = p.dataset.z === 'strip' && !!(config && (p.dataset.part === 'doors' ? config.doors : config.dash));
+    const strip = p.dataset.z === 'strip' && !!config && partOn(p, config);
     p.style.display = strip ? '' : 'none';
     if (strip && !CarFx.items.has(p)) CarFx.start(p, { boot: true });
   }
@@ -3025,6 +3041,10 @@ function renderWiring() {
   const box = $('ledSlaves');
   box.textContent = '';
   if (config.doors) {
+    // Die Nummern vergibt der Controller. Welche zu welcher Tür gehört, ist noch offen
+    const h = el('h2', 'sub', 'Türen ');
+    h.appendChild(el('span', 'tag', 'ZUORDNUNG UNGETESTET'));
+    box.appendChild(h);
     for (let i = 0; i < 4; i++) {
       const row = el('div', 'numrow');
       const lab = el('label', '', 'Tür-Controller ' + (i + 1));
