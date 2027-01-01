@@ -125,6 +125,17 @@
     background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); transition: transform .2s var(--spring), box-shadow .2s; }
   input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); box-shadow: 0 0 0 9px rgba(91,141,255,.25); }
 
+  /* Warnung klappt nur auf, wenn sie gebraucht wird */
+  .warnbox { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .3s cubic-bezier(.2,.8,.3,1), opacity .25s; }
+  .warnbox.show { grid-template-rows: 1fr; opacity: 1; }
+  .warnbox > div { overflow: hidden; min-height: 0; }
+  .warnbox p { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; padding: 11px 14px; border-radius: 14px; background: rgba(255,197,61,.14); color: #ffd978; font-size: 15px; font-weight: 650; line-height: 1.3; }
+  /* Info unter der Kopfzeile, solange alle Lichter zusammen verstellt werden */
+  #allInfo { position: fixed; left: 50%; top: calc(var(--hdr) + var(--st) + 8px); z-index: 25; width: max-content; max-width: calc(100vw - 28px);
+    display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-radius: 18px; background: #223152; color: #e3ecff; box-shadow: 0 8px 26px rgba(0,0,0,.55);
+    font-size: 15px; font-weight: 650; line-height: 1.25; pointer-events: none; opacity: 0; transform: translate(-50%, -22px); transition: opacity .2s, transform .35s var(--spring); }
+  #allInfo.show { opacity: 1; transform: translate(-50%, 0); }
+
   /* Schalter */
   label.check { display: flex; align-items: center; gap: 14px; min-height: 52px; font-size: 16px; line-height: 1.3; }
   label.check span { flex: 1; }
@@ -410,6 +421,8 @@
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18.5h2"/></symbol>
   <symbol id="i-bug" viewBox="0 0 24 24"><path d="M5 7l5 5-5 5M12 18h7"/></symbol>
   <symbol id="i-led" viewBox="0 0 24 24"><rect x="2" y="9" width="20" height="6" rx="3"/><path d="M7 12h.01M12 12h.01M17 12h.01M7 5V4M12 5V3M17 5V4"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.3v.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.5v.01"/></symbol>
 </svg>
 
 <div id="aura" aria-hidden="true"><i></i><i></i></div>
@@ -476,6 +489,7 @@
           <div><svg class="i"><use href="#i-speed"/></svg>Tempo <span class="val" id="spdVal">85</span></div>
           <input type="range" id="spd" min="0" max="100" step="1" value="85" aria-label="Tempo Leiste">
         </div>
+        <div class="warnbox" id="spdWarn" role="status"><div><p><svg class="i"><use href="#i-warn"/></svg>Unter 80 können Effekte ruckeln.</p></div></div>
         <div class="sl" style="margin-top:4px">
           <div><svg class="i"><use href="#i-sun"/></svg>Helligkeit <span class="val" id="bri2Val">100</span></div>
           <input type="range" id="bri2" min="0" max="100" step="1" value="100" aria-label="Helligkeit Leiste">
@@ -675,6 +689,7 @@
   </div>
 </div>
 
+<div id="allInfo" role="status"><svg class="i"><use href="#i-info"/></svg><span></span></div>
 <div id="toast"></div>
 
 <script>
@@ -2332,6 +2347,18 @@ function pickColor(hex, fromWheel) {
   if (!fromWheel) Wheel.setHex(state.color);
   renderCurLine();
   run({ t: 'color', hex: state.color, strip: state.sel.strip, mask: state.sel.mask });
+  infoAll('Farbe');
+}
+
+// Steht die Auswahl auf „Alle“, beim Verstellen kurz daran erinnern (verschwindet 2,5 s nach der letzten Änderung)
+let allInfoTimer = null;
+function infoAll(what) {
+  const parts = (config.strip ? 1 : 0) + ZGROUPS.filter(g => cfgMask() & g).length;
+  if (parts < 2 || !isAllSel()) { $('allInfo').classList.remove('show'); return; }
+  $('allInfo').lastElementChild.textContent = what + ' gilt für alle: ' + selText(state.sel);
+  $('allInfo').classList.add('show');
+  clearTimeout(allInfoTimer);
+  allInfoTimer = setTimeout(() => $('allInfo').classList.remove('show'), 2500);
 }
 
 const Wheel = {
@@ -3298,7 +3325,7 @@ function init() {
   }
   $('btnColorFav').onclick = () => { buzz(); pop($('btnColorFav')); addFav({ t: 'color', hex: state.color, strip: state.sel.strip, mask: state.sel.mask }); };
   setRange('bri', state.bri); setRange('bri2', state.bri);
-  $('bri').oninput = e => setBrightness(Number(e.target.value), false);
+  $('bri').oninput = e => { setBrightness(Number(e.target.value), false); infoAll('Helligkeit'); };
   $('bri2').oninput = e => setBrightness(Number(e.target.value), true);
   $('btnFavAll').onclick = () => { buzz(); state.allFavs = !state.allFavs; renderFavs(); };
   $('btnFavEdit').onclick = () => { buzz(); state.editFavs = !state.editFavs; renderFavs(); };
@@ -3306,7 +3333,7 @@ function init() {
   // Effekte
   for (const b of document.querySelectorAll('#fxSeg button')) b.onclick = () => { buzz(); showSeg(b.dataset.seg); };
   // Am Auto bestätigt: normal etwa 85, unter 80 ruckelig
-  const showSpeed = () => { setRange('spd', state.speed, state.speed < 80 ? state.speed + ' · ruckelig' : state.speed); $('spdVal').classList.toggle('warn', state.speed < 80); };
+  const showSpeed = () => { const slow = state.speed < 80; setRange('spd', state.speed); $('spdVal').classList.toggle('warn', slow); $('spdWarn').classList.toggle('show', slow); };
   showSpeed();
   $('spd').oninput = e => {
     state.speed = Number(e.target.value);
