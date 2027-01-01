@@ -304,8 +304,21 @@
   @keyframes bob { 50% { transform: translateY(-5px) scale(1.14); } }
 
   /* Startanimation */
-  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 18px; }
-  .pair:last-child { margin-bottom: 0; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .bgroup + .bgroup { border-top: 1px solid rgba(255,255,255,.11); margin-top: 18px; padding-top: 16px; }
+  /* Farbe zum Zurücklaufen: klappt direkt unter „Hin und zurück“ auf, die Spitze zeigt auf die Kachel */
+  #reflowWrap { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .38s cubic-bezier(.2,.8,.3,1), opacity .25s, visibility .38s; }
+  #reflowWrap.open { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
+  #reflowWrap > div { overflow: hidden; min-height: 0; }
+  .subbox { position: relative; margin-top: 13px; padding: 14px; border-radius: 18px; background: #1b2744; }
+  .subbox::before { content: ""; position: absolute; top: -7px; right: calc(25% - 9px); width: 18px; height: 18px; border-radius: 4px; background: inherit; transform: rotate(45deg); }
+  .subbox > * { position: relative; }
+  .subbox .ctile { background: #28365a; padding: 8px; gap: 8px; }
+  .subbox .ctile i { width: 24px; height: 24px; }
+  .subbox input[type=range]::-webkit-slider-runnable-track { background-color: #3a4a75; }
+  .subbox .ctile.sel { background: linear-gradient(160deg, rgba(91,141,255,.5), rgba(139,92,255,.35)); }
+  #reflowWrap.open .subbox { animation: glowin 1.1s ease-out; }
+  @keyframes glowin { 25% { background: #34519a; } }
   .pair .fx { min-height: 0; background: var(--card2); text-align: center; }
   .pair .fx.sel { background: linear-gradient(160deg, rgba(91,141,255,.3), rgba(139,92,255,.18)); }
   .ctile { position: relative; min-height: 58px; border: 2px solid transparent; border-radius: 18px; background: var(--card2); padding: 8px 10px; overflow: hidden;
@@ -377,8 +390,10 @@
     z-index: 70; background: #f1f4fa; color: #10141b; padding: 13px 20px; border-radius: 24px; font-size: 15px; font-weight: 650;
     opacity: 0; pointer-events: none; transition: opacity .2s, transform .35s var(--spring); width: max-content; max-width: 90vw; text-align: center; }
   #toast.show { opacity: 1; transform: translateX(-50%); }
+  body[data-tab=start] #toast { bottom: calc(var(--nav) + var(--sb) + 82px); }   /* Speichern-Knopf frei lassen */
 
-  @media (max-width: 350px) { .seg button { font-size: 13px; } nav.tabs button { font-size: 12px; } .ctile { font-size: 13px; gap: 7px; } }
+  @media (max-width: 380px) { .ctile { font-size: 14px; gap: 8px; padding: 8px; } .ctile i { width: 24px; height: 24px; } .subbox .ctile { font-size: 13px; padding: 7px; gap: 7px; } .subbox .ctile i { width: 20px; height: 20px; } }
+  @media (max-width: 350px) { .seg button { font-size: 13px; } nav.tabs button { font-size: 12px; } .ctile { font-size: 13px; gap: 7px; } .subbox .ctile { font-size: 12px; padding: 6px; gap: 6px; } .subbox .ctile i { width: 18px; height: 18px; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; }
     #splash .shine { display: none; }
@@ -568,7 +583,7 @@
 
     <div class="card" id="bootPairs"></div>
 
-    <div class="card" id="reflowWrap">
+    <div id="reflowWrap"><div><div class="subbox">
       <h2>Farbe beim Zurücklaufen</h2>
       <div class="grid2" id="reflowTiles">
         <button class="ctile" id="reflowRain"><i class="rb"></i>Regenbogen</button>
@@ -578,7 +593,7 @@
         <div><svg class="i"><use href="#i-sun"/></svg>Helligkeit <span class="tag">UNGETESTET</span><span class="val" id="reflowBriVal">100</span></div>
         <input type="range" id="reflowBri" min="1" max="100" step="1" value="100" aria-label="Helligkeit Rückfluss">
       </div>
-    </div>
+    </div></div></div>
 
     <div class="savebar"><button id="btnBootSend" class="btn primary">Im Auto speichern</button></div>
   </section>
@@ -2248,6 +2263,7 @@ function tabAvailable(t) { return t !== 'szenen' || (config && config.strip); }
 function showTab(t) {
   if (!tabAvailable(t)) t = 'licht';
   state.tab = t;
+  document.body.dataset.tab = t;
   Store.set('tab', t);
   for (const s of document.querySelectorAll('section.tab')) s.hidden = s.id !== 'tab-' + t;
   for (const b of document.querySelectorAll('#tabs button')) {
@@ -2874,6 +2890,7 @@ const BOOT_PAIRS = [
   ['Verlauf', 'sym', [[false, 'Von Ende zu Ende'], [true, 'Gespiegelt']]],
   ['Stil', 'classic', [[false, 'Fließend'], [true, 'Klassik']]]
 ];
+const reflowBox = $('reflowWrap');   // wandert beim Aufbau unter „Ablauf“
 function buildBootPairs() {
   const box = $('bootPairs');
   Preview.detachWithin(box);
@@ -2888,10 +2905,13 @@ function buildBootPairs() {
       b.dataset.boot = key + ':' + val;
       Preview.attach(c, { boot: { [key === 'slaves' ? 'host' : key]: val } });
       b.append(c, el('span', '', label));
-      b.onclick = () => { buzz(); bootCfg[key] = val; saveBootCfg(); };
+      b.onclick = () => { buzz(); bootCfg[key] = val; saveBootCfg(); if (key === 'reflow' && val) showReflowBox(); };
       pair.appendChild(b);
     }
-    box.append(h, pair);
+    const group = el('div', 'bgroup');
+    group.append(h, pair);
+    if (key === 'reflow') group.append(reflowBox);
+    box.append(group);
   }
   // „Wie Leiste“ / „Wie Fußraum“: aktuelle Farbe samt Helligkeit holen
   for (const key of ['flow', 'reflow']) {
@@ -2906,6 +2926,14 @@ function buildBootPairs() {
       tiles.appendChild(b);
     }
   }
+}
+
+// Nach dem Aufklappen so weit scrollen, dass die Farbauswahl über dem Speichern-Knopf ganz zu sehen ist
+function showReflowBox() {
+  setTimeout(() => {
+    const over = reflowBox.getBoundingClientRect().bottom + 14 - $('btnBootSend').getBoundingClientRect().top;
+    if (bootCfg.reflow && over > 0) window.scrollBy({ top: over, behavior: 'smooth' });
+  }, 420);
 }
 
 const bootSig = () => JSON.stringify(bootCmds().map(c => c[0]));
@@ -2931,7 +2959,7 @@ function renderBootCfg() {
   }
   $('flowColor').value = bootCfg.flowHex;
   $('reflowColor').value = bootCfg.reflowHex;
-  $('reflowWrap').hidden = !bootCfg.reflow;
+  reflowBox.classList.toggle('open', !!bootCfg.reflow);
   // Auslesen geht nicht: verglichen wird nur mit dem, was die App zuletzt gesendet hat
   const same = Store.get('bootSent', '') === bootSig();
   $('btnBootSend').textContent = same ? '✓ Gesendet' : 'Im Auto speichern';
