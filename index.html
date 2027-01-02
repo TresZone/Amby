@@ -264,9 +264,22 @@
   .stage { position: relative; }
   .stage canvas { width: 100%; height: 62px; display: block; background: #000; border-radius: 14px; }
   .previnfo.idle b { animation: breathe 2.6s ease-in-out infinite; }
-  .previnfo.idle .starbtn { visibility: hidden; }
+  .previnfo.idle .starbtn { display: none; }
   @keyframes breathe { 50% { opacity: .6; } }
   .ends { display: flex; justify-content: space-between; font-size: 14px; font-weight: 650; color: var(--muted); padding: 7px 4px 0; }
+  /* Effekt-Vorschau: eingeklappt nur eine schmale Zeile mit Mini-Vorschau */
+  .fold { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .36s cubic-bezier(.2,.8,.3,1), opacity .25s, visibility .36s; }
+  .fold > div { overflow: hidden; min-height: 0; }
+  #fxPrev.open .fold { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
+  #fxPrev .previnfo { padding: 0; transition: padding .36s; }
+  #fxPrev.open .previnfo { padding-top: 8px; }
+  #pvToggle { flex: 1; min-width: 0; min-height: 50px; background: none; border: 0; padding: 0 4px; display: flex; align-items: center; gap: 11px; text-align: left; }
+  #pvToggle:active { transform: scale(.985); }
+  #pvMini { width: 92px; height: 20px; border-radius: 10px; background: #000; flex: 0 0 auto; transition: width .36s cubic-bezier(.2,.8,.3,1), opacity .25s, margin .36s; }
+  #fxPrev.open #pvMini { width: 0; opacity: 0; margin-right: -11px; }
+  #pvToggle::after { content: ""; width: 10px; height: 10px; border: solid var(--muted); border-width: 0 3px 3px 0; flex: 0 0 auto; margin: -5px 6px 0 0; transform: rotate(45deg); transition: transform .35s var(--spring), margin .3s; }
+  #fxPrev.open #pvToggle::after { transform: rotate(225deg); margin-top: 5px; }
+  #fxPrev:not(.open) .previnfo b { font-size: 16px; }
   .previnfo { display: flex; align-items: center; gap: 10px; padding: 8px 0 0 6px; }
   .previnfo b { flex: 1; min-width: 0; font-size: 18px; line-height: 1.2; }
   .dirrow { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
@@ -405,7 +418,7 @@
   #toast.show { opacity: 1; transform: translateX(-50%); }
   body[data-tab=start] #toast { bottom: calc(var(--nav) + var(--sb) + 82px); }   /* Speichern-Knopf frei lassen */
 
-  @media (max-width: 380px) { .doors { grid-template-columns: minmax(0,1fr) 74px minmax(0,1fr); gap: 10px 8px; } .door { padding: 10px 7px 7px; } .door .pick { padding: 0 8px; gap: 7px; } .ctile { font-size: 14px; gap: 8px; padding: 8px; } .ctile i { width: 24px; height: 24px; } .subbox .ctile { font-size: 13px; padding: 7px; gap: 7px; } .subbox .ctile i { width: 20px; height: 20px; } }
+  @media (max-width: 380px) { #pvMini { width: 56px; } .doors { grid-template-columns: minmax(0,1fr) 74px minmax(0,1fr); gap: 10px 8px; } .door { padding: 10px 7px 7px; } .door .pick { padding: 0 8px; gap: 7px; } .ctile { font-size: 14px; gap: 8px; padding: 8px; } .ctile i { width: 24px; height: 24px; } .subbox .ctile { font-size: 13px; padding: 7px; gap: 7px; } .subbox .ctile i { width: 20px; height: 20px; } }
   @media (max-width: 350px) { .doors { grid-template-columns: minmax(0,1fr) 60px minmax(0,1fr); gap: 8px 6px; } .door { padding: 9px 6px 6px; } .door .pick { padding: 0 6px; gap: 6px; font-size: 13px; } .door .pick i { width: 18px; height: 18px; } .seg button { font-size: 13px; } nav.tabs button { font-size: 12px; } .ctile { font-size: 13px; gap: 7px; } .subbox .ctile { font-size: 12px; padding: 6px; gap: 6px; } .subbox .ctile i { width: 18px; height: 18px; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; }
@@ -503,10 +516,10 @@
       <button data-seg="musik"><span class="ic ic-eq"><i style="--c:#22c8ff;animation-delay:-.2s"></i><i style="--c:#5b8dff;animation-delay:-.75s"></i><i style="--c:#8b5cff;animation-delay:-.45s"></i><i style="--c:#d65cff;animation-delay:-1.1s"></i><i style="--c:#ff4fa3;animation-delay:-.6s"></i></span>Musik</button>
     </div>
 
-    <div class="card prev">
-      <div class="stage"><canvas id="fxMain"></canvas></div>
+    <div class="card prev" id="fxPrev">
+      <div class="fold"><div><div class="stage"><canvas id="fxMain"></canvas></div></div></div>
       <div class="previnfo idle" id="pvInfo">
-        <b id="pvName"></b>
+        <button id="pvToggle" aria-label="Große Vorschau ein- oder ausklappen"><canvas id="pvMini"></canvas><b id="pvName"></b></button>
         <button id="btnFxFav" class="starbtn" aria-label="Merken"><svg class="i"><use href="#i-star"/></svg></button>
       </div>
     </div>
@@ -727,7 +740,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = 'Ambi 2.0.0 (01.01.2027)';
+const APP_VERSION = 'Ambi 2.0.0 (02.01.2027)';
 
 /* =====================================================================
    PROTOKOLL
@@ -1189,7 +1202,7 @@ const Preview = {
         ctx.fillRect(i * gw + 1, 0, gw - 2, h);
       }
     }
-    for (const k in this.mains) this.drawMain(this.mains[k]);
+    for (const k in this.mains) if (k !== 'fx' || state.pvOpen) this.drawMain(this.mains[k]);
     Aura.draw(this.t);
   },
 
@@ -1907,6 +1920,7 @@ const state = {
   fxDir: Store.get('fxDir', 0),
   fxCat: Store.get('fxCat', 'alle'),
   seg: Store.get('seg', 'leiste'),
+  pvOpen: Store.get('pvOpen', false),     // große Effekt-Vorschau ausgeklappt?
   favs: loadFavs(),
   last: Store.get('last', null),          // { strip: Aktion, z: { 16: Aktion, … } }
   cur: null,                              // gerade gezeigte Aktion im Effekte-Tab
@@ -2591,6 +2605,7 @@ function showSeg(s) {
 const FX_IDLE = { type: 'iris', cols: [], dim: 0.35 };
 function setPreview(spec, name, action) {
   Preview.mains.fx = { canvas: $('fxMain'), spec: spec || FX_IDLE };
+  Preview.minis.set($('pvMini'), spec || FX_IDLE);
   $('pvInfo').classList.toggle('idle', !spec);
   $('pvName').textContent = name || 'Effekt antippen für Vorschau';
   state.cur = action || null;
@@ -3408,6 +3423,10 @@ function init() {
   $('btnDirFwd').onclick = () => setDir(0);
   $('btnDirBack').onclick = () => setDir(1);
   $('rgbTargetBtn').onclick = () => { buzz(); showTab('licht'); };
+  const showPv = () => { $('fxPrev').classList.toggle('open', state.pvOpen); $('pvToggle').setAttribute('aria-expanded', state.pvOpen); };
+  Preview.attach($('pvMini'), FX_IDLE);
+  $('pvToggle').onclick = () => { buzz(); state.pvOpen = !state.pvOpen; Store.set('pvOpen', state.pvOpen); showPv(); };
+  showPv();
   $('btnFxFav').onclick = () => {
     buzz();
     if (!state.cur) { toast('Erst einen Effekt antippen'); return; }
